@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import YAML from 'yaml';
+import { validateIngestPath } from '../utils/path-validator.js';
+import { validateIngestUrl } from '../utils/url-validator.js';
 
 const FolderIngestSchema = z.object({
   path: z.string(),
@@ -26,14 +28,16 @@ export function createIngestRoutes(db: DbInstance) {
       const parsed = FolderIngestSchema.safeParse(body);
 
       if (!parsed.success) {
-        return c.json({ error: 'Invalid input', details: parsed.error }, 400);
+        return c.json({ error: 'Invalid input', status: 400 }, 400);
       }
 
       const { path, kb_id } = parsed.data;
-      let changesCount = 0;
 
-      // Read directory
-      const files = await readdir(path);
+      // Validate path against allowed directories
+      const safePath = validateIngestPath(path);
+
+      let changesCount = 0;
+      const files = await readdir(safePath);
 
       for (const file of files) {
         const ext = extname(file).toLowerCase();
@@ -41,7 +45,7 @@ export function createIngestRoutes(db: DbInstance) {
           continue;
         }
 
-        const filePath = join(path, file);
+        const filePath = join(safePath, file);
         const content = await readFile(filePath, 'utf-8');
 
         let data: any;
@@ -51,37 +55,44 @@ export function createIngestRoutes(db: DbInstance) {
           data = YAML.parse(content);
         }
 
-        // Import into KB
         importKB(db, kb_id, data, ext === '.json' ? 'json' : 'yaml');
         changesCount++;
       }
 
-      return c.json({ status: 'ok', changes_count: changesCount });
+      return c.json({ data: { changes_count: changesCount }, meta: {} });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      return c.json({ error: `Ingest failed: ${message}` }, 500);
+      console.error('Ingest folder error:', error);
+      // Return specific message for validation errors, generic for others
+      if (error instanceof Error && error.message === 'Path outside allowed directories') {
+        return c.json({ error: 'Path outside allowed directories', status: 400 }, 400);
+      }
+      return c.json({ error: 'Ingest operation failed', status: 500 }, 500);
     }
   });
 
-  // Ingest from URL (stub for MVP)
+  // Ingest from URL
   app.post('/url', async (c) => {
     try {
       const body = await c.req.json();
       const parsed = UrlIngestSchema.safeParse(body);
 
       if (!parsed.success) {
-        return c.json({ error: 'Invalid input', details: parsed.error }, 400);
+        return c.json({ error: 'Invalid input', status: 400 }, 400);
       }
 
       const { url, kb_id } = parsed.data;
 
-      // Fetch from URL
-      const response = await fetch(url);
+      // Validate URL against SSRF — returns resolved IP to prevent DNS rebinding
+      const validated = await validateIngestUrl(url);
+
+      // Use resolved IP directly to prevent TOCTOU DNS rebinding
+      const port = validated.port || (validated.protocol === 'https:' ? '443' : '80');
+      const fetchUrl = `${validated.protocol}//${validated.resolvedIP}:${port}${validated.pathname}`;
+      const response = await fetch(fetchUrl, {
+        headers: { Host: validated.hostname },
+      });
       if (!response.ok) {
-        return c.json(
-          { error: `Failed to fetch: ${response.statusText}` },
-          500
-        );
+        return c.json({ error: 'Failed to fetch remote resource', status: 502 }, 502);
       }
 
       const contentType = response.headers.get('content-type') || '';
@@ -100,7 +111,6 @@ export function createIngestRoutes(db: DbInstance) {
         data = YAML.parse(content);
         format = 'yaml';
       } else {
-        // Try to parse as JSON first, then YAML
         try {
           data = JSON.parse(content);
           format = 'json';
@@ -112,10 +122,18 @@ export function createIngestRoutes(db: DbInstance) {
 
       importKB(db, kb_id, data, format);
 
-      return c.json({ status: 'ok', changes_count: 1 });
+      return c.json({ data: { changes_count: 1 }, meta: {} });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      return c.json({ error: `Ingest failed: ${message}` }, 500);
+      console.error('Ingest URL error:', error);
+      // Return specific messages for SSRF validation errors
+      if (error instanceof Error && (
+        error.message === 'Only HTTP(S) URLs allowed' ||
+        error.message === 'Local URLs not allowed' ||
+        error.message === 'Private IP ranges not allowed'
+      )) {
+        return c.json({ error: error.message, status: 400 }, 400);
+      }
+      return c.json({ error: 'Ingest operation failed', status: 500 }, 500);
     }
   });
 

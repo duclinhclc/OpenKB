@@ -39,28 +39,39 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
   </div>
 </BaseLayout>
 
-<script define:vars={{ API_BASE_URL, section }}>
-  // Import the renderer - note: this will be inlined by the bundler
+<div id="section-data" data-api-url={API_BASE_URL} data-section={section}></div>
+
+<script>
+  import { sanitizeHtml } from '../../lib/html-sanitizer';
+  import { renderSectionContent } from '../../lib/section-content-renderer';
+
+  const dataEl = document.getElementById('section-data')!;
+  const apiBaseUrl = dataEl.dataset.apiUrl!;
+  const section = dataEl.dataset.section!;
+
   async function loadSection() {
     try {
-      const response = await fetch(`${API_BASE_URL}/kb/default/sections/${section}`);
+      const response = await fetch(`${apiBaseUrl}/kb/default/sections/${section}`);
       if (!response.ok) throw new Error('Section not found');
 
-      const data = await response.json();
+      const envelope = await response.json();
+      const data = envelope.data ?? envelope;
       const container = document.getElementById('section-content');
 
       if (container) {
+        const titleHtml = sanitizeHtml(data.title || section);
+        const bodyHtml = sanitizeHtml(renderSectionContent(section, data.content));
+        const metaHtml = data.last_updated
+          ? `<div class="section-meta">Last updated: ${new Date(data.last_updated > 10000000000 ? data.last_updated : data.last_updated * 1000).toLocaleString()}</div>`
+          : '';
+
         container.innerHTML = `
           <div class="section-header">
-            <h1>${data.title || section}</h1>
-            ${data.last_updated ? `
-              <div class="section-meta">
-                Last updated: ${new Date(data.last_updated > 10000000000 ? data.last_updated : data.last_updated * 1000).toLocaleString()}
-              </div>
-            ` : ''}
+            <h1>${titleHtml}</h1>
+            ${metaHtml}
           </div>
           <div class="section-body">
-            ${renderSectionContent(section, data.content)}
+            ${bodyHtml}
           </div>
         `;
       }
@@ -72,102 +83,13 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
           <div class="card">
             <h1>Section Not Found</h1>
             <p style="color: var(--color-danger);">
-              Unable to load section "${section}". It may not exist or the API may be unavailable.
+              Unable to load section. It may not exist or the API may be unavailable.
             </p>
-            <a href="/sections">← Back to all sections</a>
+            <a href="/sections">&#8592; Back to all sections</a>
           </div>
         `;
       }
     }
-  }
-
-  // Inline the renderer function
-  function renderSectionContent(sectionId, content) {
-    if (!content) return '<p>No content available</p>';
-
-    switch (sectionId) {
-      case 'company_overview':
-      case 'sales_marketing':
-        return renderKeyValue(content);
-      case 'products':
-      case 'projects':
-        return renderTableOrList(content);
-      case 'technology':
-        return renderTechnology(content);
-      case 'operations':
-        return renderOperations(content);
-      case 'decisions':
-        return renderDecisions(content);
-      case 'ai_notes':
-        return renderText(content);
-      default:
-        return renderGeneric(content);
-    }
-  }
-
-  function renderKeyValue(content) {
-    if (typeof content === 'string') return `<p>${content}</p>`;
-    return Object.entries(content).map(([key, value]) => {
-      if (Array.isArray(value)) {
-        return `<div class="key-value-section"><h3>${formatKey(key)}</h3><ul>${value.map(item => `<li>${item}</li>`).join('')}</ul></div>`;
-      }
-      return `<div class="key-value-pair"><strong>${formatKey(key)}:</strong> <span>${value}</span></div>`;
-    }).join('');
-  }
-
-  function renderTableOrList(content) {
-    if (Array.isArray(content)) {
-      return `<div class="card-grid">${content.map(item => `
-        <div class="card">
-          <div class="card-title">${item.name || item.title || 'Untitled'}</div>
-          ${item.status ? `<span class="badge badge-${item.status === 'active' ? 'success' : 'warning'}">${item.status}</span>` : ''}
-          ${item.description ? `<p>${item.description}</p>` : ''}
-        </div>
-      `).join('')}</div>`;
-    }
-    return renderGeneric(content);
-  }
-
-  function renderTechnology(content) {
-    if (typeof content === 'string') return `<div class="text-content">${content}</div>`;
-    let html = '';
-    if (content.architecture) html += `<div class="section-block"><h3>Architecture</h3><p>${content.architecture}</p></div>`;
-    if (content.tech_stack) {
-      const items = Array.isArray(content.tech_stack) ? content.tech_stack : Object.values(content.tech_stack);
-      html += `<div class="section-block"><h3>Tech Stack</h3><div class="tag-list">${items.map(tech => `<span class="badge badge-primary">${tech}</span>`).join('')}</div></div>`;
-    }
-    return html || renderGeneric(content);
-  }
-
-  function renderOperations(content) {
-    if (typeof content === 'string') return `<div class="text-content">${content}</div>`;
-    return Object.entries(content).map(([key, value]) => `
-      <div class="section-block">
-        <h3>${formatKey(key)}</h3>
-        ${Array.isArray(value) ? `<ol>${value.map(step => `<li>${step}</li>`).join('')}</ol>` : `<p>${value}</p>`}
-      </div>
-    `).join('');
-  }
-
-  function renderDecisions(content) {
-    if (Array.isArray(content)) {
-      return `<table><thead><tr><th>Date</th><th>Decision</th><th>Owner</th></tr></thead><tbody>${content.map(item => `
-        <tr><td>${item.date || 'N/A'}</td><td>${item.decision || item.title || 'N/A'}</td><td>${item.owner || item.by || 'N/A'}</td></tr>
-      `).join('')}</tbody></table>`;
-    }
-    return renderGeneric(content);
-  }
-
-  function renderText(content) {
-    return typeof content === 'string' ? `<div class="text-content">${content.replace(/\n/g, '<br>')}</div>` : renderGeneric(content);
-  }
-
-  function renderGeneric(content) {
-    return `<pre><code>${JSON.stringify(content, null, 2)}</code></pre>`;
-  }
-
-  function formatKey(key) {
-    return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
 
   loadSection();

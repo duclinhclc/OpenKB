@@ -150,6 +150,12 @@ app.post('/ingest/folder', async (c) => {
 - `404` — Not found (KB/section doesn't exist)
 - `500` — Server error (unexpected exception)
 
+**Error Response Format** (Phase 1):
+- All errors masked to hide internal implementation details
+- Client receives generic error message
+- Detailed logs stored server-side for debugging
+- Never expose stack traces or system paths to clients
+
 ## Validation with Zod
 
 All user input validated with Zod schemas:
@@ -259,6 +265,71 @@ export function getKB(db: DbInstance, kbId: string): KBDataV1 | null {
 }
 ```
 
+## Security Patterns
+
+### Path Validation
+Prevent path traversal attacks when processing file paths:
+
+```typescript
+import { isValidPath } from '@openkb/api/utils/path-validator'
+
+app.post('/ingest/folder', async (c) => {
+  const { path } = await c.req.json()
+  if (!isValidPath(path)) {
+    return c.json({ error: 'Invalid path' }, 400)
+  }
+  // Safe to use path
+})
+```
+
+### URL Validation
+Prevent SSRF attacks with IP address and DNS rebinding checks:
+
+```typescript
+import { isValidUrl } from '@openkb/api/utils/url-validator'
+
+app.post('/ingest/url', async (c) => {
+  const { url } = await c.req.json()
+  const validation = isValidUrl(url)
+  if (!validation.valid) {
+    return c.json({ error: 'Invalid URL: ' + validation.reason }, 400)
+  }
+  // Safe to fetch from url
+})
+```
+
+Checks:
+- Rejects private IPv4 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
+- Rejects IPv6 loopback/private ranges
+- Detects DNS rebinding attempts
+- Validates URL format and protocol
+
+### HTML Content Sanitization
+Sanitize HTML content before storage or display:
+
+```typescript
+import DOMPurify from 'isomorphic-dompurify'
+
+const sanitized = DOMPurify.sanitize(userHtml, {
+  ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'a', 'code'],
+  ALLOWED_ATTR: ['href']
+})
+```
+
+### Atomic Database Operations
+Use transactions for operations that must succeed or fail together:
+
+```typescript
+db.transaction(async () => {
+  await deleteKB(db, kbId)    // Deletes KB
+  await deleteSections(db, kbId)  // Deletes all sections
+  // Both succeed or both rollback
+})()
+```
+
+### Input Validation
+All user inputs must be validated with Zod before use (see Validation with Zod section).
+
 ## No External Dependencies (Keep Minimal)
 
 Core philosophy: Minimize dependencies.
@@ -272,6 +343,7 @@ Core philosophy: Minimize dependencies.
 - `astro` — UI framework
 - `preact` — UI runtime
 - `fuse.js` — Search
+- `isomorphic-dompurify` — HTML sanitization
 
 **Avoid**:
 - Lodash, underscore — Use native JS

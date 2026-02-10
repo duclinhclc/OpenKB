@@ -115,6 +115,17 @@ status (string)      — 'active' | 'inactive'
 **Port**: 4101 (configurable)
 **Format**: JSON default, YAML on Accept header
 
+**Response Envelope**: All responses wrapped in standardized format:
+```json
+{
+  "data": {...},
+  "meta": {
+    "timestamp": "2026-02-10T10:00:00Z",
+    "version": "v1"
+  }
+}
+```
+
 **Routes**:
 - `/kb/*` — KB retrieval
 - `/ingest/*` — Data import
@@ -125,8 +136,17 @@ status (string)      — 'active' | 'inactive'
 **Middleware**:
 - CORS: Allow browser + localhost origins
 - Logger: Request/response logging
-- Error Handler: Consistent error responses
+- Error Handler: Consistent error responses with internal detail masking
 - Content Negotiation: JSON vs YAML
+- Path Validation: Prevent path traversal attacks
+- URL Validation: Prevent SSRF attacks with IPv4/IPv6 and DNS rebinding checks
+
+**Security Enhancements** (Phase 1):
+- HTML sanitization via DOMPurify integration
+- Path traversal prevention in file operations
+- SSRF protection with DNS rebinding detection
+- Error handling masks internal implementation details
+- Atomic transactions for KB and section deletes
 
 ## UI Architecture
 

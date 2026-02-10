@@ -12,10 +12,10 @@ export function createKBRoutes(db: DbInstance) {
     const kb = getKB(db, org);
 
     if (!kb) {
-      return c.json({ error: 'Knowledge base not found' }, 404);
+      return c.json({ error: 'Knowledge base not found', status: 404 }, 404);
     }
 
-    return negotiate(c, kb);
+    return negotiate(c, { data: kb, meta: { id: org } });
   });
 
   // Get single section
@@ -26,10 +26,10 @@ export function createKBRoutes(db: DbInstance) {
     const section = getSection(db, org, sectionKey);
 
     if (!section) {
-      return c.json({ error: 'Section not found' }, 404);
+      return c.json({ error: 'Section not found', status: 404 }, 404);
     }
 
-    return negotiate(c, section.content);
+    return negotiate(c, { data: section.content, meta: { id: org, section: sectionKey } });
   });
 
   return app;

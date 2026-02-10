@@ -30,26 +30,31 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
   </div>
 </BaseLayout>
 
-<script define:vars={{ API_BASE_URL }}>
-  // Client-side fetch for KB data
+<div id="page-config" data-api-url={API_BASE_URL}></div>
+
+<script>
+  import { sanitizeHtml } from '../lib/html-sanitizer';
+
+  const API_BASE_URL = document.getElementById('page-config')!.dataset.apiUrl!;
+
   async function loadKBData() {
     try {
       const response = await fetch(`${API_BASE_URL}/kb/default`);
       if (!response.ok) throw new Error('Failed to fetch KB');
 
-      const data = await response.json();
+      const envelope = await response.json();
+      const data = envelope.data ?? envelope;
 
-      // Update overview
       const overview = document.getElementById('kb-overview');
       if (overview) {
         overview.innerHTML = `
           <div class="card">
             <div class="kb-meta">
               <div class="meta-item">
-                <strong>Name:</strong> ${data.name || 'Default KB'}
+                <strong>Name:</strong> ${sanitizeHtml(data.name || 'Default KB')}
               </div>
               <div class="meta-item">
-                <strong>Schema Version:</strong> ${data.schema_version || '1.0'}
+                <strong>Schema Version:</strong> ${sanitizeHtml(data.schema_version || '1.0')}
               </div>
               <div class="meta-item">
                 <strong>Last Updated:</strong> ${formatDate(data.last_updated || Date.now())}
@@ -62,7 +67,6 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
         `;
       }
 
-      // Populate sections grid
       const sectionsGrid = document.getElementById('sections-grid');
       if (sectionsGrid && data.sections) {
         const sectionEntries = Object.entries(data.sections);
@@ -72,9 +76,9 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
             : JSON.stringify(section.content).substring(0, 120);
 
           return `
-            <a href="/sections/${key}" class="card card-link">
-              <div class="card-title">${section.title || key}</div>
-              <div class="card-meta">${preview}...</div>
+            <a href="/sections/${encodeURIComponent(key)}" class="card card-link">
+              <div class="card-title">${sanitizeHtml(section.title || key)}</div>
+              <div class="card-meta">${sanitizeHtml(preview)}...</div>
             </a>
           `;
         }).join('');
@@ -99,7 +103,8 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
       const response = await fetch(`${API_BASE_URL}/changes?kb_id=default&limit=5`);
       if (!response.ok) throw new Error('Failed to fetch changes');
 
-      const data = await response.json();
+      const envelope = await response.json();
+      const data = envelope.data ?? envelope;
       const changesList = document.getElementById('changes-list');
 
       if (changesList && data.changes && data.changes.length > 0) {
@@ -108,15 +113,15 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
             ${data.changes.map((change: any) => `
               <li class="timeline-item">
                 <span class="badge badge-${change.type === 'create' ? 'success' : change.type === 'update' ? 'primary' : 'danger'}">
-                  ${change.type}
+                  ${sanitizeHtml(change.type)}
                 </span>
-                <strong>${change.section}</strong>
-                ${change.detail ? `— ${change.detail}` : ''}
+                <strong>${sanitizeHtml(change.section)}</strong>
+                ${change.detail ? `— ${sanitizeHtml(change.detail)}` : ''}
                 <div class="card-meta">${formatRelativeTime(change.timestamp)}</div>
               </li>
             `).join('')}
           </ul>
-          <a href="/changes">View all changes →</a>
+          <a href="/changes">View all changes &#8594;</a>
         `;
       } else {
         changesList.innerHTML = '<p>No recent changes</p>';
@@ -154,7 +159,6 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
     return `${days}d ago`;
   }
 
-  // Load data on page load
   loadKBData();
   loadRecentChanges();
 </script>

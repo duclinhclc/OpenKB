@@ -20,10 +20,11 @@ describe('KB Routes', () => {
       const response = await app.request('/default', { method: 'GET' })
 
       expect(response.status).toBe(200)
-      const data = await response.json()
-      expect(data).toBeDefined()
-      expect(data.company_overview).toBeDefined()
-      expect(data.products).toBeDefined()
+      const envelope = await response.json()
+      expect(envelope.data).toBeDefined()
+      expect(envelope.meta).toBeDefined()
+      expect(envelope.data.company_overview).toBeDefined()
+      expect(envelope.data.products).toBeDefined()
     })
 
     it('should return 404 for non-existent KB', async () => {
@@ -46,6 +47,7 @@ describe('KB Routes', () => {
 
       expect(response.status).toBe(200)
       const text = await response.text()
+      expect(text).toContain('data:')
       expect(text).toContain('company_overview:')
       expect(text).toContain('products:')
     })
@@ -63,10 +65,11 @@ describe('KB Routes', () => {
       expect(text).toContain('company_overview:')
     })
 
-    it('should include full KB structure', async () => {
+    it('should include full KB structure in data envelope', async () => {
       const response = await app.request('/default', { method: 'GET' })
 
-      const kb = await response.json()
+      const envelope = await response.json()
+      const kb = envelope.data
       expect(kb.company_overview).toBeDefined()
       expect(kb.products).toBeDefined()
       expect(kb.technology).toBeDefined()
@@ -94,7 +97,8 @@ describe('KB Routes', () => {
       })
 
       expect(response.status).toBe(200)
-      const section = await response.json()
+      const envelope = await response.json()
+      const section = envelope.data
       expect(Array.isArray(section)).toBe(true)
       expect(section.length).toBeGreaterThan(0)
     })
@@ -126,7 +130,8 @@ describe('KB Routes', () => {
 
       expect(response.status).toBe(200)
       expect(response.headers.get('content-type')).toContain('application/json')
-      const section = await response.json()
+      const envelope = await response.json()
+      const section = envelope.data
       expect(section.vision).toBeDefined()
       expect(section.mission).toBeDefined()
     })
@@ -165,11 +170,11 @@ describe('KB Routes', () => {
         method: 'GET',
       })
 
-      const overview = await overviewResponse.json()
-      const products = await productsResponse.json()
+      const overviewEnv = await overviewResponse.json()
+      const productsEnv = await productsResponse.json()
 
-      expect(overview).toHaveProperty('vision')
-      expect(Array.isArray(products)).toBe(true)
+      expect(overviewEnv.data).toHaveProperty('vision')
+      expect(Array.isArray(productsEnv.data)).toBe(true)
     })
 
     it('should handle section keys with underscores', async () => {
@@ -179,7 +184,8 @@ describe('KB Routes', () => {
       )
 
       expect(response.status).toBe(200)
-      const section = await response.json()
+      const envelope = await response.json()
+      const section = envelope.data
       expect(section.icp).toBeDefined()
       expect(section.pricing).toBeDefined()
     })
@@ -250,9 +256,9 @@ describe('KB Routes', () => {
       const kb1Response = await app.request('/kb1/sections/company_overview', {
         method: 'GET',
       })
-      const kb1 = await kb1Response.json()
+      const kb1Env = await kb1Response.json()
 
-      expect(kb1.vision).toBe('Vision for KB1')
+      expect(kb1Env.data.vision).toBe('Vision for KB1')
     })
   })
 })

@@ -18,6 +18,21 @@
 | Change Tracking | ✓ Done | Audit trail with timestamps, sources, types |
 | Import/Export | ✓ Done | JSON, YAML, local folder, HTTP(S) URLs |
 
+### Phase 1: Security Hardening (Completed)
+
+**Status**: Completed on 2026-02-10
+**Version**: v1.0.1
+
+| Feature | Status | Details |
+|---------|--------|---------|
+| API Response Envelope | ✓ Done | All responses wrapped in {data, meta} format |
+| Path Traversal Prevention | ✓ Done | path-validator.ts utility with robust checks |
+| SSRF Protection | ✓ Done | url-validator.ts with IPv4/IPv6 and DNS rebinding checks |
+| HTML Sanitization | ✓ Done | DOMPurify integration for HTML content |
+| Error Masking | ✓ Done | Internal details hidden from clients |
+| Atomic Transactions | ✓ Done | KB and section deletes wrapped in transactions |
+| Query Limit Capping | ✓ Done | Limit parameter clamped to [1, 500] |
+
 ### MVP-1 Success Criteria
 
 - [x] Zero external API dependencies (fully local)
@@ -27,6 +42,7 @@
 - [x] ESM modules + TypeScript strict mode
 - [x] Comprehensive documentation
 - [x] Full E2E workflow (create → ingest → view → export)
+- [x] Security hardening (Phase 1)
 
 ---
 

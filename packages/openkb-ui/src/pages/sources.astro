@@ -60,21 +60,28 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
   </div>
 </BaseLayout>
 
-<script define:vars={{ API_BASE_URL }}>
+<div id="page-config" data-api-url={API_BASE_URL}></div>
+
+<script>
+  import { sanitizeHtml } from '../lib/html-sanitizer';
+
+  const API_BASE_URL = document.getElementById('page-config')!.dataset.apiUrl!;
+
   async function checkHealth() {
     try {
       const response = await fetch(`${API_BASE_URL}/health`);
-      const status = document.getElementById('health-status');
+      const statusEl = document.getElementById('health-status');
 
       if (response.ok) {
-        const data = await response.json();
-        if (status) {
-          status.innerHTML = `
+        const envelope = await response.json();
+        const data = envelope.data ?? envelope;
+        if (statusEl) {
+          statusEl.innerHTML = `
             <h2>API Status</h2>
             <div class="status-indicator status-healthy">
               <span class="badge badge-success">Healthy</span>
               <p>API is running and responsive</p>
-              ${data.version ? `<div class="status-meta">Version: ${data.version}</div>` : ''}
+              ${data.version ? `<div class="status-meta">Version: ${sanitizeHtml(data.version)}</div>` : ''}
             </div>
           `;
         }
@@ -82,9 +89,9 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
         throw new Error('API unhealthy');
       }
     } catch (error) {
-      const status = document.getElementById('health-status');
-      if (status) {
-        status.innerHTML = `
+      const statusEl = document.getElementById('health-status');
+      if (statusEl) {
+        statusEl.innerHTML = `
           <h2>API Status</h2>
           <div class="status-indicator status-unhealthy">
             <span class="badge badge-danger">Unavailable</span>

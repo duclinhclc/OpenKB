@@ -16,17 +16,23 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
   </div>
 </BaseLayout>
 
-<script define:vars={{ API_BASE_URL }}>
+<div id="page-config" data-api-url={API_BASE_URL}></div>
+
+<script>
+  import { sanitizeHtml } from '../lib/html-sanitizer';
+
+  const API_BASE_URL = document.getElementById('page-config')!.dataset.apiUrl!;
+
   async function loadChanges() {
     try {
       const response = await fetch(`${API_BASE_URL}/changes?kb_id=default&limit=50`);
       if (!response.ok) throw new Error('Failed to fetch changes');
 
-      const data = await response.json();
+      const envelope = await response.json();
+      const data = envelope.data ?? envelope;
       const timeline = document.getElementById('changes-timeline');
 
       if (timeline && data.changes && data.changes.length > 0) {
-        // Group changes by date
         const grouped = groupByDate(data.changes);
 
         timeline.innerHTML = Object.entries(grouped).map(([date, changes]: [string, any[]]) => `
@@ -36,13 +42,13 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
               ${changes.map((change: any) => `
                 <li class="timeline-item">
                   <div class="change-header">
-                    <span class="badge badge-${getBadgeClass(change.type)}">${change.type}</span>
-                    <a href="/sections/${change.section}" class="change-section">${change.section}</a>
+                    <span class="badge badge-${getBadgeClass(change.type)}">${sanitizeHtml(change.type)}</span>
+                    <a href="/sections/${encodeURIComponent(change.section)}" class="change-section">${sanitizeHtml(change.section)}</a>
                   </div>
-                  ${change.detail ? `<div class="change-detail">${change.detail}</div>` : ''}
+                  ${change.detail ? `<div class="change-detail">${sanitizeHtml(change.detail)}</div>` : ''}
                   <div class="change-meta">
                     ${formatTime(change.timestamp)}
-                    ${change.user ? ` by ${change.user}` : ''}
+                    ${change.user ? ` by ${sanitizeHtml(change.user)}` : ''}
                   </div>
                 </li>
               `).join('')}

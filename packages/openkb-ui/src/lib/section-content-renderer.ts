@@ -1,7 +1,18 @@
 /**
  * Section content rendering utilities
  * Transforms section data into HTML based on section type
+ * All interpolated values are HTML-escaped for defense-in-depth
  */
+
+/** Escape HTML special characters to prevent XSS */
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 export function renderSectionContent(sectionId: string, content: any): string {
   if (!content) return '<p>No content available</p>';
@@ -28,23 +39,23 @@ export function renderSectionContent(sectionId: string, content: any): string {
 }
 
 function renderKeyValue(content: any): string {
-  if (typeof content === 'string') return `<p>${content}</p>`;
+  if (typeof content === 'string') return `<p>${escapeHtml(content)}</p>`;
 
   return Object.entries(content).map(([key, value]: [string, any]) => {
     if (Array.isArray(value)) {
       return `
         <div class="key-value-section">
-          <h3>${formatKey(key)}</h3>
+          <h3>${escapeHtml(formatKey(key))}</h3>
           <ul>
-            ${value.map((item: any) => `<li>${formatValue(item)}</li>`).join('')}
+            ${value.map((item: any) => `<li>${escapeHtml(formatValue(item))}</li>`).join('')}
           </ul>
         </div>
       `;
     }
     return `
       <div class="key-value-pair">
-        <strong>${formatKey(key)}:</strong>
-        <span>${formatValue(value)}</span>
+        <strong>${escapeHtml(formatKey(key))}:</strong>
+        <span>${escapeHtml(formatValue(value))}</span>
       </div>
     `;
   }).join('');
@@ -56,9 +67,9 @@ function renderTableOrList(content: any): string {
       <div class="card-grid">
         ${content.map((item: any) => `
           <div class="card">
-            <div class="card-title">${item.name || item.title || 'Untitled'}</div>
-            ${item.status ? `<span class="badge badge-${getStatusBadge(item.status)}">${item.status}</span>` : ''}
-            ${item.description ? `<p>${item.description}</p>` : ''}
+            <div class="card-title">${escapeHtml(String(item.name || item.title || 'Untitled'))}</div>
+            ${item.status ? `<span class="badge badge-${getStatusBadge(item.status)}">${escapeHtml(String(item.status))}</span>` : ''}
+            ${item.description ? `<p>${escapeHtml(String(item.description))}</p>` : ''}
             ${renderItemFields(item)}
           </div>
         `).join('')}
@@ -69,11 +80,11 @@ function renderTableOrList(content: any): string {
 }
 
 function renderTechnology(content: any): string {
-  if (typeof content === 'string') return `<div class="text-content">${content}</div>`;
+  if (typeof content === 'string') return `<div class="text-content">${escapeHtml(content)}</div>`;
 
   let html = '';
   if (content.architecture) {
-    html += `<div class="section-block"><h3>Architecture</h3><p>${content.architecture}</p></div>`;
+    html += `<div class="section-block"><h3>Architecture</h3><p>${escapeHtml(String(content.architecture))}</p></div>`;
   }
   if (content.tech_stack) {
     html += `
@@ -81,7 +92,7 @@ function renderTechnology(content: any): string {
         <h3>Tech Stack</h3>
         <div class="tag-list">
           ${getTechStackItems(content.tech_stack)
-            .map((tech: any) => `<span class="badge badge-primary">${tech}</span>`).join('')}
+            .map((tech: any) => `<span class="badge badge-primary">${escapeHtml(String(tech))}</span>`).join('')}
         </div>
       </div>
     `;
@@ -90,14 +101,14 @@ function renderTechnology(content: any): string {
 }
 
 function renderOperations(content: any): string {
-  if (typeof content === 'string') return `<div class="text-content">${content}</div>`;
+  if (typeof content === 'string') return `<div class="text-content">${escapeHtml(content)}</div>`;
 
   return Object.entries(content).map(([key, value]: [string, any]) => `
     <div class="section-block">
-      <h3>${formatKey(key)}</h3>
+      <h3>${escapeHtml(formatKey(key))}</h3>
       ${Array.isArray(value)
-        ? `<ol>${value.map((step: any) => `<li>${step}</li>`).join('')}</ol>`
-        : `<p>${value}</p>`
+        ? `<ol>${value.map((step: any) => `<li>${escapeHtml(String(step))}</li>`).join('')}</ol>`
+        : `<p>${escapeHtml(String(value))}</p>`
       }
     </div>
   `).join('');
@@ -117,9 +128,9 @@ function renderDecisions(content: any): string {
         <tbody>
           ${content.map((item: any) => `
             <tr>
-              <td>${item.date || 'N/A'}</td>
-              <td>${item.decision || item.title || 'N/A'}</td>
-              <td>${item.owner || item.by || 'N/A'}</td>
+              <td>${escapeHtml(String(item.date || 'N/A'))}</td>
+              <td>${escapeHtml(String(item.decision || item.title || 'N/A'))}</td>
+              <td>${escapeHtml(String(item.owner || item.by || 'N/A'))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -131,13 +142,13 @@ function renderDecisions(content: any): string {
 
 function renderText(content: any): string {
   if (typeof content === 'string') {
-    return `<div class="text-content">${content.replace(/\n/g, '<br>')}</div>`;
+    return `<div class="text-content">${escapeHtml(content).replace(/\n/g, '<br>')}</div>`;
   }
   return renderGeneric(content);
 }
 
 function renderGeneric(content: any): string {
-  return `<pre><code>${JSON.stringify(content, null, 2)}</code></pre>`;
+  return `<pre><code>${escapeHtml(JSON.stringify(content, null, 2))}</code></pre>`;
 }
 
 // Helper functions
@@ -157,7 +168,7 @@ function renderItemFields(item: any): string {
   const excludeKeys = ['name', 'title', 'status', 'description'];
   return Object.entries(item)
     .filter(([k]) => !excludeKeys.includes(k))
-    .map(([k, v]) => `<div class="card-meta"><strong>${k}:</strong> ${v}</div>`)
+    .map(([k, v]) => `<div class="card-meta"><strong>${escapeHtml(String(k))}:</strong> ${escapeHtml(String(v))}</div>`)
     .join('');
 }
 

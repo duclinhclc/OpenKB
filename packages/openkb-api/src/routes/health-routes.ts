@@ -6,9 +6,8 @@ export function createHealthRoutes(db: DbInstance) {
 
   app.get('/', (c) => {
     return c.json({
-      status: 'ok',
-      uptime: process.uptime(),
-      version: '1.0.0',
+      data: { status: 'ok', uptime: process.uptime(), version: '1.0.0' },
+      meta: {},
     });
   });
 

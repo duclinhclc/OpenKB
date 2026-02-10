@@ -10,7 +10,7 @@ export function createChangesRoutes(db: DbInstance) {
     const since = c.req.query('since');
     const limitStr = c.req.query('limit');
     const rawLimit = limitStr ? parseInt(limitStr, 10) : 50;
-    const limit = isNaN(rawLimit) ? 50 : rawLimit;
+    const limit = Math.min(Math.max(isNaN(rawLimit) ? 50 : rawLimit, 1), 500);
 
     const opts: { since?: Date; limit?: number } = { limit };
     if (since) {
@@ -23,7 +23,7 @@ export function createChangesRoutes(db: DbInstance) {
 
     const changes = getChanges(db, kbId, opts);
 
-    return c.json(changes);
+    return c.json({ data: { changes }, meta: { kb_id: kbId } });
   });
 
   return app;

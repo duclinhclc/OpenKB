@@ -99,6 +99,7 @@ export function getSection(db: DbInstance, kbId: string, key: string): Section |
 
 /**
  * Delete a section and all its entries
+ * Wrapped in a transaction for atomicity
  */
 export function deleteSection(db: DbInstance, kbId: string, key: string): void {
   const section = db
@@ -111,11 +112,11 @@ export function deleteSection(db: DbInstance, kbId: string, key: string): void {
     return;
   }
 
-  // Delete all entries for this section
-  db.delete(entries).where(eq(entries.sectionId, section.id)).run();
-
-  // Delete the section
-  db.delete(sections).where(eq(sections.id, section.id)).run();
-
-  trackChange(db, kbId, 'delete', key, `Deleted section: ${section.title}`);
+  db.transaction((tx) => {
+    // tx has same query interface as db, safe cast for trackChange
+    const txDb = tx as unknown as DbInstance;
+    tx.delete(entries).where(eq(entries.sectionId, section.id)).run();
+    tx.delete(sections).where(eq(sections.id, section.id)).run();
+    trackChange(txDb, kbId, 'delete', key, `Deleted section: ${section.title}`);
+  });
 }

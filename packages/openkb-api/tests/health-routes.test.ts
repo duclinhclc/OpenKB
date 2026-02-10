@@ -28,48 +28,50 @@ describe('Health Routes', () => {
 
     it('should return health status as ok', async () => {
       const response = await app.request('/', { method: 'GET' })
-      const data = await response.json()
+      const envelope = await response.json()
 
-      expect(data).toHaveProperty('status')
-      expect(data.status).toBe('ok')
+      expect(envelope.data).toHaveProperty('status')
+      expect(envelope.data.status).toBe('ok')
     })
 
     it('should return uptime', async () => {
       const response = await app.request('/', { method: 'GET' })
-      const data = await response.json()
+      const envelope = await response.json()
 
-      expect(data).toHaveProperty('uptime')
-      expect(typeof data.uptime).toBe('number')
-      expect(data.uptime).toBeGreaterThanOrEqual(0)
+      expect(envelope.data).toHaveProperty('uptime')
+      expect(typeof envelope.data.uptime).toBe('number')
+      expect(envelope.data.uptime).toBeGreaterThanOrEqual(0)
     })
 
     it('should return version', async () => {
       const response = await app.request('/', { method: 'GET' })
-      const data = await response.json()
+      const envelope = await response.json()
 
-      expect(data).toHaveProperty('version')
-      expect(data.version).toBe('1.0.0')
+      expect(envelope.data).toHaveProperty('version')
+      expect(envelope.data.version).toBe('1.0.0')
     })
 
     it('should have correct response structure', async () => {
       const response = await app.request('/', { method: 'GET' })
-      const data = await response.json()
+      const envelope = await response.json()
 
-      expect(Object.keys(data).sort()).toEqual(
+      expect(envelope).toHaveProperty('data')
+      expect(envelope).toHaveProperty('meta')
+      expect(Object.keys(envelope.data).sort()).toEqual(
         ['status', 'uptime', 'version'].sort()
       )
     })
 
     it('should be idempotent', async () => {
       const response1 = await app.request('/', { method: 'GET' })
-      const data1 = await response1.json()
+      const env1 = await response1.json()
 
       const response2 = await app.request('/', { method: 'GET' })
-      const data2 = await response2.json()
+      const env2 = await response2.json()
 
-      expect(data1.status).toBe(data2.status)
-      expect(data1.version).toBe(data2.version)
-      expect(data2.uptime).toBeGreaterThanOrEqual(data1.uptime)
+      expect(env1.data.status).toBe(env2.data.status)
+      expect(env1.data.version).toBe(env2.data.version)
+      expect(env2.data.uptime).toBeGreaterThanOrEqual(env1.data.uptime)
     })
 
     it('should work regardless of database state', async () => {
@@ -82,11 +84,11 @@ describe('Health Routes', () => {
       expect(response1.status).toBe(200)
       expect(response2.status).toBe(200)
 
-      const data1 = await response1.json()
-      const data2 = await response2.json()
+      const env1 = await response1.json()
+      const env2 = await response2.json()
 
-      expect(data1.status).toBe('ok')
-      expect(data2.status).toBe('ok')
+      expect(env1.data.status).toBe('ok')
+      expect(env2.data.status).toBe('ok')
     })
 
     it('should not require database initialization', async () => {
@@ -96,8 +98,8 @@ describe('Health Routes', () => {
       const response = await app2.request('/', { method: 'GET' })
 
       expect(response.status).toBe(200)
-      const data = await response.json()
-      expect(data.status).toBe('ok')
+      const envelope = await response.json()
+      expect(envelope.data.status).toBe('ok')
     })
   })
 })

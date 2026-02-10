@@ -76,28 +76,25 @@ export function getKBMeta(db: DbInstance, id: string): KBMetadata | null {
 
 /**
  * Delete a knowledge base and all related records (cascade)
+ * Wrapped in a transaction for atomicity
  */
 export function deleteKB(db: DbInstance, id: string): void {
-  // Track deletion before removing data
-  trackChange(db, id, 'delete', null, `Deleted KB: ${id}`);
+  db.transaction((tx) => {
+    // tx has same query interface as db, safe cast for trackChange
+    const txDb = tx as unknown as DbInstance;
 
-  // Get all sections for this KB
-  const kbSections = db.select().from(sections).where(eq(sections.kbId, id)).all();
+    const kbSections = tx.select().from(sections).where(eq(sections.kbId, id)).all();
 
-  // Delete all entries for each section
-  for (const section of kbSections) {
-    db.delete(entries).where(eq(entries.sectionId, section.id)).run();
-  }
+    for (const section of kbSections) {
+      tx.delete(entries).where(eq(entries.sectionId, section.id)).run();
+    }
 
-  // Delete all sections
-  db.delete(sections).where(eq(sections.kbId, id)).run();
+    tx.delete(sections).where(eq(sections.kbId, id)).run();
+    tx.delete(changes).where(eq(changes.kbId, id)).run();
+    tx.delete(sources).where(eq(sources.kbId, id)).run();
+    tx.delete(knowledgeBases).where(eq(knowledgeBases.id, id)).run();
 
-  // Delete all changes (including the one we just tracked)
-  db.delete(changes).where(eq(changes.kbId, id)).run();
-
-  // Delete all sources
-  db.delete(sources).where(eq(sources.kbId, id)).run();
-
-  // Delete the KB itself
-  db.delete(knowledgeBases).where(eq(knowledgeBases.id, id)).run();
+    // Track after deleting old changes so the audit entry survives
+    trackChange(txDb, id, 'delete', null, `Deleted KB: ${id}`);
+  });
 }

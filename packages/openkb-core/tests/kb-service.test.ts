@@ -148,7 +148,7 @@ describe('KB Service', () => {
       expect(getSection(db, 'test-kb', 'company_overview')).toBeNull()
     })
 
-    it('should cascade delete changes', () => {
+    it('should cascade delete changes but keep audit entry', () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const changesBefore = getChanges(db, 'test-kb')
@@ -156,8 +156,10 @@ describe('KB Service', () => {
 
       deleteKB(db, 'test-kb')
 
+      // Only the delete audit entry should survive
       const changesAfter = getChanges(db, 'test-kb')
-      expect(changesAfter.length).toBe(0)
+      expect(changesAfter.length).toBe(1)
+      expect(changesAfter[0].type).toBe('delete')
     })
 
     it('should be idempotent', () => {

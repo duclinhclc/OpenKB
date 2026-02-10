@@ -16,13 +16,20 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
   </div>
 </BaseLayout>
 
-<script define:vars={{ API_BASE_URL }}>
+<div id="page-config" data-api-url={API_BASE_URL}></div>
+
+<script>
+  import { sanitizeHtml } from '../../lib/html-sanitizer';
+
+  const API_BASE_URL = document.getElementById('page-config')!.dataset.apiUrl!;
+
   async function loadSections() {
     try {
       const response = await fetch(`${API_BASE_URL}/kb/default`);
       if (!response.ok) throw new Error('Failed to fetch KB');
 
-      const data = await response.json();
+      const envelope = await response.json();
+      const data = envelope.data ?? envelope;
       const sectionsGrid = document.getElementById('sections-grid');
 
       if (sectionsGrid && data.sections) {
@@ -38,10 +45,10 @@ const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
             : 'N/A';
 
           return `
-            <a href="/sections/${key}" class="card card-link">
-              <div class="card-title">${section.title || key}</div>
+            <a href="/sections/${encodeURIComponent(key)}" class="card card-link">
+              <div class="card-title">${sanitizeHtml(section.title || key)}</div>
               <div class="card-meta">Last updated: ${lastUpdated}</div>
-              <p>${preview}${preview.length >= 150 ? '...' : ''}</p>
+              <p>${sanitizeHtml(preview)}${preview.length >= 150 ? '...' : ''}</p>
             </a>
           `;
         }).join('');
