@@ -1,0 +1,154 @@
+---
+/**
+ * Changes page - timeline view of KB changes
+ */
+import BaseLayout from '../layouts/base-layout.astro';
+
+const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
+---
+
+<BaseLayout title="Recent Changes - OpenKB">
+  <h1>Recent Changes</h1>
+  <p class="subtitle">Timeline of knowledge base updates</p>
+
+  <div id="changes-timeline">
+    <p>Loading changes...</p>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ API_BASE_URL }}>
+  async function loadChanges() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/changes?kb_id=default&limit=50`);
+      if (!response.ok) throw new Error('Failed to fetch changes');
+
+      const data = await response.json();
+      const timeline = document.getElementById('changes-timeline');
+
+      if (timeline && data.changes && data.changes.length > 0) {
+        // Group changes by date
+        const grouped = groupByDate(data.changes);
+
+        timeline.innerHTML = Object.entries(grouped).map(([date, changes]: [string, any[]]) => `
+          <div class="changes-group">
+            <h3 class="date-header">${date}</h3>
+            <ul class="timeline">
+              ${changes.map((change: any) => `
+                <li class="timeline-item">
+                  <div class="change-header">
+                    <span class="badge badge-${getBadgeClass(change.type)}">${change.type}</span>
+                    <a href="/sections/${change.section}" class="change-section">${change.section}</a>
+                  </div>
+                  ${change.detail ? `<div class="change-detail">${change.detail}</div>` : ''}
+                  <div class="change-meta">
+                    ${formatTime(change.timestamp)}
+                    ${change.user ? ` by ${change.user}` : ''}
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `).join('');
+      } else {
+        timeline.innerHTML = `
+          <div class="card">
+            <p>No changes recorded yet.</p>
+          </div>
+        `;
+      }
+    } catch (error) {
+      console.error('Error loading changes:', error);
+      const timeline = document.getElementById('changes-timeline');
+      if (timeline) {
+        timeline.innerHTML = `
+          <div class="card">
+            <p style="color: var(--color-danger);">
+              Unable to load changes. Please ensure the API is running.
+            </p>
+          </div>
+        `;
+      }
+    }
+  }
+
+  function groupByDate(changes: any[]): Record<string, any[]> {
+    const groups: Record<string, any[]> = {};
+
+    changes.forEach((change: any) => {
+      const ms = change.timestamp > 10000000000 ? change.timestamp : change.timestamp * 1000;
+      const date = new Date(ms);
+      const dateKey = date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      if (!groups[dateKey]) groups[dateKey] = [];
+      groups[dateKey].push(change);
+    });
+
+    return groups;
+  }
+
+  function getBadgeClass(type: string): string {
+    switch (type) {
+      case 'create': return 'success';
+      case 'update': return 'primary';
+      case 'delete': return 'danger';
+      default: return 'primary';
+    }
+  }
+
+  function formatTime(timestamp: number): string {
+    const ms = timestamp > 10000000000 ? timestamp : timestamp * 1000;
+    const date = new Date(ms);
+    return date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+
+  loadChanges();
+</script>
+
+<style>
+  .subtitle {
+    font-size: 1.125rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .changes-group {
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .date-header {
+    margin-bottom: var(--spacing-lg);
+    color: var(--color-text-secondary);
+    font-size: 1.125rem;
+  }
+
+  .change-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .change-section {
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+
+  .change-detail {
+    margin-top: var(--spacing-xs);
+    margin-bottom: var(--spacing-xs);
+    color: var(--color-text);
+  }
+
+  .change-meta {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+</style>

@@ -1,0 +1,52 @@
+---
+/**
+ * Base layout for all pages
+ * Includes HTML shell, meta tags, global styles, header, sidebar, and footer
+ */
+import Header from '../components/header.astro';
+import Footer from '../components/footer.astro';
+import KBTreeNav from '../components/kb-tree-nav.astro';
+import '../styles/global.css';
+
+export interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'OpenKB - Knowledge Base',
+  description = 'Your team\'s single source of truth'
+} = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'DataCatalog',
+  'name': 'OpenKB',
+  'description': description,
+  'url': Astro.url.href
+};
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content={description}>
+  <title>{title}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+  <div class="app-container">
+    <KBTreeNav />
+    <div class="main-content">
+      <Header />
+      <main class="content">
+        <slot />
+      </main>
+      <Footer />
+    </div>
+  </div>
+</body>
+</html>

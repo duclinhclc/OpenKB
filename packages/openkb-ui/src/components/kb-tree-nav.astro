@@ -1,0 +1,81 @@
+---
+/**
+ * KB navigation tree component
+ * Displays all 8 standard KB sections as sidebar navigation
+ */
+
+const sections = [
+  { id: 'company_overview', label: 'Company Overview', icon: '🏢' },
+  { id: 'products', label: 'Products', icon: '📦' },
+  { id: 'projects', label: 'Projects', icon: '🚀' },
+  { id: 'technology', label: 'Technology', icon: '⚙️' },
+  { id: 'operations', label: 'Operations', icon: '📋' },
+  { id: 'sales_marketing', label: 'Sales & Marketing', icon: '📊' },
+  { id: 'decisions', label: 'Decisions', icon: '✓' },
+  { id: 'ai_notes', label: 'AI Notes', icon: '🤖' }
+];
+
+// Get current path to highlight active section
+const currentPath = Astro.url.pathname;
+---
+
+<nav class="sidebar">
+  <div class="nav-header">
+    <h3>Knowledge Base</h3>
+  </div>
+  <ul class="nav-list">
+    <li class="nav-item">
+      <a href="/" class={`nav-link ${currentPath === '/' ? 'active' : ''}`}>
+        🏠 Home
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/sections" class={`nav-link ${currentPath === '/sections' ? 'active' : ''}`}>
+        📚 All Sections
+      </a>
+    </li>
+    {sections.map(section => (
+      <li class="nav-item">
+        <a
+          href={`/sections/${section.id}`}
+          class={`nav-link ${currentPath.includes(`/sections/${section.id}`) ? 'active' : ''}`}
+        >
+          {section.icon} {section.label}
+        </a>
+      </li>
+    ))}
+    <li class="nav-item nav-separator"></li>
+    <li class="nav-item">
+      <a href="/changes" class={`nav-link ${currentPath === '/changes' ? 'active' : ''}`}>
+        📝 Recent Changes
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/sources" class={`nav-link ${currentPath === '/sources' ? 'active' : ''}`}>
+        🔗 Sources
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<style>
+  .nav-header {
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .nav-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-separator {
+    height: 1px;
+    background-color: var(--color-border);
+    margin: var(--spacing-sm) 0;
+  }
+</style>

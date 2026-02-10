@@ -1,0 +1,20 @@
+0 verbose cli /usr/local/bin/node /usr/local/lib/node_modules/npm/bin/npm-cli.js
+1 info using npm@10.7.0
+2 info using node@v22.1.0
+3 silly config:load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config:load:file:/Users/phamduclinh/OpenKB/packages/openkb-ui/.npmrc
+5 silly config:load:file:/Users/phamduclinh/.npmrc
+6 silly config:load:file:/usr/local/etc/npmrc
+7 verbose title npm exec tsc --noEmit
+8 verbose argv "exec" "--" "tsc" "--noEmit"
+9 verbose logfile logs-max:10 dir:/Users/phamduclinh/OpenKB/packages/openkb-ui/.npm-cache/_logs/2026-02-10T03_29_44_415Z-
+10 verbose logfile /Users/phamduclinh/OpenKB/packages/openkb-ui/.npm-cache/_logs/2026-02-10T03_29_44_415Z-debug-0.log
+11 silly logfile done cleaning log files
+12 http fetch GET 200 https://registry.npmjs.org/npm 426ms
+13 notice
+13 notice New major version of npm available! 10.7.0 -> 11.9.0
+13 notice Changelog: https://github.com/npm/cli/releases/tag/v11.9.0
+13 notice To update run: npm install -g npm@11.9.0
+13 notice  { force: true, [Symbol(proc-log.meta)]: true }
+14 verbose exit 2
+15 verbose code 2

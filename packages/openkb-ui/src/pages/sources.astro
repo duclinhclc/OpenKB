@@ -1,0 +1,133 @@
+---
+/**
+ * Sources page - information about data sources and ingestion
+ */
+import BaseLayout from '../layouts/base-layout.astro';
+
+const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
+---
+
+<BaseLayout title="Sources - OpenKB">
+  <h1>Data Sources</h1>
+  <p class="subtitle">Information about knowledge base data ingestion</p>
+
+  <div class="card">
+    <h2>API Information</h2>
+    <div class="info-grid">
+      <div class="info-item">
+        <strong>API Base URL:</strong>
+        <code>{API_BASE_URL}</code>
+      </div>
+      <div class="info-item">
+        <strong>Health Endpoint:</strong>
+        <code>{API_BASE_URL}/health</code>
+      </div>
+      <div class="info-item">
+        <strong>KB Endpoint:</strong>
+        <code>{API_BASE_URL}/kb/:org</code>
+      </div>
+      <div class="info-item">
+        <strong>Changes Feed:</strong>
+        <code>{API_BASE_URL}/changes</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Supported Input Formats</h2>
+    <ul>
+      <li><strong>JSON</strong> - Structured knowledge base data</li>
+      <li><strong>YAML</strong> - Human-readable configuration format</li>
+      <li><strong>Markdown</strong> - Documentation and text content</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Data Ingestion</h2>
+    <p>
+      OpenKB supports multiple ways to ingest and update knowledge base content:
+    </p>
+    <ul>
+      <li><strong>CLI Tool</strong> - Use <code>@openkb/cli</code> to import and export data</li>
+      <li><strong>API</strong> - Direct API calls to create and update sections</li>
+      <li><strong>File Watching</strong> - Automatic sync from configured directories</li>
+    </ul>
+  </div>
+
+  <div id="health-status" class="card">
+    <h2>API Status</h2>
+    <p>Checking API health...</p>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ API_BASE_URL }}>
+  async function checkHealth() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`);
+      const status = document.getElementById('health-status');
+
+      if (response.ok) {
+        const data = await response.json();
+        if (status) {
+          status.innerHTML = `
+            <h2>API Status</h2>
+            <div class="status-indicator status-healthy">
+              <span class="badge badge-success">Healthy</span>
+              <p>API is running and responsive</p>
+              ${data.version ? `<div class="status-meta">Version: ${data.version}</div>` : ''}
+            </div>
+          `;
+        }
+      } else {
+        throw new Error('API unhealthy');
+      }
+    } catch (error) {
+      const status = document.getElementById('health-status');
+      if (status) {
+        status.innerHTML = `
+          <h2>API Status</h2>
+          <div class="status-indicator status-unhealthy">
+            <span class="badge badge-danger">Unavailable</span>
+            <p>Unable to connect to API server</p>
+          </div>
+        `;
+      }
+    }
+  }
+
+  checkHealth();
+</script>
+
+<style>
+  .subtitle {
+    font-size: 1.125rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .info-grid {
+    display: grid;
+    gap: var(--spacing-md);
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .info-item code {
+    font-size: 0.875rem;
+  }
+
+  .status-indicator {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+
+  .status-meta {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+</style>

@@ -1,0 +1,43 @@
+---
+/**
+ * Footer component with version info and links
+ */
+const version = '1.0.0';
+---
+
+<footer class="footer">
+  <div class="footer-content">
+    <p class="footer-text">
+      OpenKB v{version} &mdash;
+      <a href="https://github.com/openkb/openkb" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: auto;
+    padding: var(--spacing-xl);
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg-secondary);
+  }
+
+  .footer-content {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .footer-text {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  .footer a {
+    color: var(--color-text-secondary);
+  }
+
+  .footer a:hover {
+    color: var(--color-primary);
+  }
+</style>

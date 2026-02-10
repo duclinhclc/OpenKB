@@ -1,0 +1,51 @@
+---
+/**
+ * Section renderer component
+ * Smart rendering based on section type
+ * Note: This is a static component; actual rendering happens client-side in [section].astro
+ */
+
+export interface Props {
+  sectionId: string;
+  content: any;
+}
+
+const { sectionId, content } = Astro.props;
+---
+
+<div class="section-renderer">
+  <!-- This component serves as a type definition and style container -->
+  <!-- Actual rendering is done client-side in the section detail page -->
+  <slot />
+</div>
+
+<style>
+  .section-renderer {
+    /* Base styles for section content */
+  }
+
+  :global(.key-value-section) {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  :global(.key-value-pair) {
+    margin-bottom: var(--spacing-sm);
+    display: flex;
+    gap: var(--spacing-sm);
+  }
+
+  :global(.section-block) {
+    margin-bottom: var(--spacing-xl);
+  }
+
+  :global(.text-content) {
+    line-height: 1.8;
+    white-space: pre-wrap;
+  }
+
+  :global(.tag-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+  }
+</style>

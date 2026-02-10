@@ -1,0 +1,84 @@
+---
+/**
+ * Sections list page - shows all KB sections as cards
+ */
+import BaseLayout from '../../layouts/base-layout.astro';
+
+const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
+---
+
+<BaseLayout title="All Sections - OpenKB">
+  <h1>All Sections</h1>
+  <p class="subtitle">Browse all knowledge base sections</p>
+
+  <div id="sections-grid" class="card-grid">
+    <p>Loading sections...</p>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ API_BASE_URL }}>
+  async function loadSections() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/kb/default`);
+      if (!response.ok) throw new Error('Failed to fetch KB');
+
+      const data = await response.json();
+      const sectionsGrid = document.getElementById('sections-grid');
+
+      if (sectionsGrid && data.sections) {
+        const sectionEntries = Object.entries(data.sections);
+
+        sectionsGrid.innerHTML = sectionEntries.map(([key, section]: [string, any]) => {
+          const preview = typeof section.content === 'string'
+            ? section.content.substring(0, 150)
+            : JSON.stringify(section.content).substring(0, 150);
+
+          const lastUpdated = section.last_updated
+            ? new Date(section.last_updated > 10000000000 ? section.last_updated : section.last_updated * 1000).toLocaleDateString()
+            : 'N/A';
+
+          return `
+            <a href="/sections/${key}" class="card card-link">
+              <div class="card-title">${section.title || key}</div>
+              <div class="card-meta">Last updated: ${lastUpdated}</div>
+              <p>${preview}${preview.length >= 150 ? '...' : ''}</p>
+            </a>
+          `;
+        }).join('');
+      }
+    } catch (error) {
+      console.error('Error loading sections:', error);
+      const sectionsGrid = document.getElementById('sections-grid');
+      if (sectionsGrid) {
+        sectionsGrid.innerHTML = `
+          <div class="card">
+            <p style="color: var(--color-danger);">
+              Unable to load sections. Please ensure the API is running.
+            </p>
+          </div>
+        `;
+      }
+    }
+  }
+
+  loadSections();
+</script>
+
+<style>
+  .subtitle {
+    font-size: 1.125rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .card-link {
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .card-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+</style>

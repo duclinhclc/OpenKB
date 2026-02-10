@@ -1,0 +1,96 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@10.7.0
+2 info using node@v22.1.0
+3 silly config:load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config:load:file:/Users/phamduclinh/OpenKB/.claude/skills/plans-kanban/.npmrc
+5 silly config:load:file:/Users/phamduclinh/.npmrc
+6 silly config:load:file:/usr/local/etc/npmrc
+7 verbose title npm install
+8 verbose argv "install" "--loglevel" "warn"
+9 verbose logfile logs-max:10 dir:/Users/phamduclinh/OpenKB/.claude/skills/plans-kanban/.npm-cache/_logs/2026-02-10T02_07_35_494Z-
+10 verbose logfile /Users/phamduclinh/OpenKB/.claude/skills/plans-kanban/.npm-cache/_logs/2026-02-10T02_07_35_494Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly idealTree buildDeps
+13 silly fetch manifest gray-matter@^4.0.3
+14 http fetch GET 200 https://registry.npmjs.org/gray-matter 132ms (cache miss)
+15 silly placeDep ROOT gray-matter@4.0.3 OK for: plans-kanban@1.0.0 want: ^4.0.3
+16 silly fetch manifest js-yaml@^3.13.1
+17 silly fetch manifest kind-of@^6.0.2
+18 silly fetch manifest section-matter@^1.0.0
+19 silly fetch manifest strip-bom-string@^1.0.0
+20 http fetch GET 200 https://registry.npmjs.org/js-yaml 47ms (cache miss)
+21 http fetch GET 200 https://registry.npmjs.org/npm 228ms
+22 http fetch GET 200 https://registry.npmjs.org/kind-of 125ms (cache miss)
+23 http fetch GET 200 https://registry.npmjs.org/section-matter 148ms (cache miss)
+24 http fetch GET 200 https://registry.npmjs.org/strip-bom-string 154ms (cache miss)
+25 silly placeDep ROOT js-yaml@3.14.2 OK for: gray-matter@4.0.3 want: ^3.13.1
+26 silly placeDep ROOT kind-of@6.0.3 OK for: gray-matter@4.0.3 want: ^6.0.2
+27 silly placeDep ROOT section-matter@1.0.0 OK for: gray-matter@4.0.3 want: ^1.0.0
+28 silly placeDep ROOT strip-bom-string@1.0.0 OK for: gray-matter@4.0.3 want: ^1.0.0
+29 silly fetch manifest esprima@^4.0.0
+30 silly fetch manifest argparse@^1.0.7
+31 silly fetch manifest extend-shallow@^2.0.1
+32 http fetch GET 200 https://registry.npmjs.org/esprima 54ms (cache miss)
+33 http fetch GET 200 https://registry.npmjs.org/argparse 58ms (cache miss)
+34 http fetch GET 200 https://registry.npmjs.org/extend-shallow 58ms (cache miss)
+35 silly placeDep ROOT argparse@1.0.10 OK for: js-yaml@3.14.2 want: ^1.0.7
+36 silly placeDep ROOT esprima@4.0.1 OK for: js-yaml@3.14.2 want: ^4.0.0
+37 silly fetch manifest sprintf-js@~1.0.2
+38 http fetch GET 200 https://registry.npmjs.org/sprintf-js 140ms (cache miss)
+39 silly placeDep ROOT sprintf-js@1.0.3 OK for: argparse@1.0.10 want: ~1.0.2
+40 silly placeDep ROOT extend-shallow@2.0.1 OK for: section-matter@1.0.0 want: ^2.0.1
+41 silly fetch manifest is-extendable@^0.1.0
+42 http fetch GET 200 https://registry.npmjs.org/is-extendable 57ms (cache miss)
+43 silly placeDep ROOT is-extendable@0.1.1 OK for: extend-shallow@2.0.1 want: ^0.1.0
+44 silly reify moves {}
+45 silly audit bulk request {
+45 silly audit   'gray-matter': [ '4.0.3' ],
+45 silly audit   'js-yaml': [ '3.14.2' ],
+45 silly audit   'kind-of': [ '6.0.3' ],
+45 silly audit   'section-matter': [ '1.0.0' ],
+45 silly audit   'strip-bom-string': [ '1.0.0' ],
+45 silly audit   argparse: [ '1.0.10' ],
+45 silly audit   esprima: [ '4.0.1' ],
+45 silly audit   'sprintf-js': [ '1.0.3' ],
+45 silly audit   'extend-shallow': [ '2.0.1' ],
+45 silly audit   'is-extendable': [ '0.1.1' ]
+45 silly audit }
+46 silly tarball no local data for is-extendable@https://registry.npmjs.org/is-extendable/-/is-extendable-0.1.1.tgz. Extracting by manifest.
+47 silly tarball no local data for argparse@https://registry.npmjs.org/argparse/-/argparse-1.0.10.tgz. Extracting by manifest.
+48 silly tarball no local data for extend-shallow@https://registry.npmjs.org/extend-shallow/-/extend-shallow-2.0.1.tgz. Extracting by manifest.
+49 silly tarball no local data for strip-bom-string@https://registry.npmjs.org/strip-bom-string/-/strip-bom-string-1.0.0.tgz. Extracting by manifest.
+50 silly tarball no local data for esprima@https://registry.npmjs.org/esprima/-/esprima-4.0.1.tgz. Extracting by manifest.
+51 silly tarball no local data for section-matter@https://registry.npmjs.org/section-matter/-/section-matter-1.0.0.tgz. Extracting by manifest.
+52 silly tarball no local data for gray-matter@https://registry.npmjs.org/gray-matter/-/gray-matter-4.0.3.tgz. Extracting by manifest.
+53 silly tarball no local data for sprintf-js@https://registry.npmjs.org/sprintf-js/-/sprintf-js-1.0.3.tgz. Extracting by manifest.
+54 silly tarball no local data for js-yaml@https://registry.npmjs.org/js-yaml/-/js-yaml-3.14.2.tgz. Extracting by manifest.
+55 silly tarball no local data for kind-of@https://registry.npmjs.org/kind-of/-/kind-of-6.0.3.tgz. Extracting by manifest.
+56 http fetch GET 200 https://registry.npmjs.org/extend-shallow/-/extend-shallow-2.0.1.tgz 73ms (cache miss)
+57 http fetch GET 200 https://registry.npmjs.org/is-extendable/-/is-extendable-0.1.1.tgz 75ms (cache miss)
+58 http fetch GET 200 https://registry.npmjs.org/strip-bom-string/-/strip-bom-string-1.0.0.tgz 74ms (cache miss)
+59 http fetch GET 200 https://registry.npmjs.org/argparse/-/argparse-1.0.10.tgz 76ms (cache miss)
+60 http fetch GET 200 https://registry.npmjs.org/kind-of/-/kind-of-6.0.3.tgz 143ms (cache miss)
+61 http fetch GET 200 https://registry.npmjs.org/sprintf-js/-/sprintf-js-1.0.3.tgz 152ms (cache miss)
+62 http fetch GET 200 https://registry.npmjs.org/section-matter/-/section-matter-1.0.0.tgz 169ms (cache miss)
+63 http fetch GET 200 https://registry.npmjs.org/gray-matter/-/gray-matter-4.0.3.tgz 170ms (cache miss)
+64 http fetch GET 200 https://registry.npmjs.org/esprima/-/esprima-4.0.1.tgz 173ms (cache miss)
+65 http fetch GET 200 https://registry.npmjs.org/js-yaml/-/js-yaml-3.14.2.tgz 173ms (cache miss)
+66 http fetch POST 200 https://registry.npmjs.org/-/npm/v1/security/advisories/bulk 231ms
+67 silly audit report {}
+68 silly ADD node_modules/is-extendable
+69 silly ADD node_modules/extend-shallow
+70 silly ADD node_modules/sprintf-js
+71 silly ADD node_modules/esprima
+72 silly ADD node_modules/argparse
+73 silly ADD node_modules/strip-bom-string
+74 silly ADD node_modules/section-matter
+75 silly ADD node_modules/kind-of
+76 silly ADD node_modules/js-yaml
+77 silly ADD node_modules/gray-matter
+78 notice
+78 notice New [31mmajor[39m version of npm available! [31m10.7.0[39m -> [34m11.9.0[39m
+78 notice Changelog: [34mhttps://github.com/npm/cli/releases/tag/v11.9.0[39m
+78 notice To update run: [4mnpm install -g npm@11.9.0[24m
+78 notice  { force: true, [Symbol(proc-log.meta)]: true }
+79 verbose exit 0
+80 info ok
