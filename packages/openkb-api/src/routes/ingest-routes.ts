@@ -55,7 +55,7 @@ export function createIngestRoutes(db: DbInstance) {
           data = YAML.parse(content);
         }
 
-        importKB(db, kb_id, data, ext === '.json' ? 'json' : 'yaml');
+        await importKB(db, kb_id, data, ext === '.json' ? 'json' : 'yaml');
         changesCount++;
       }
 
@@ -120,7 +120,7 @@ export function createIngestRoutes(db: DbInstance) {
         }
       }
 
-      importKB(db, kb_id, data, format);
+      await importKB(db, kb_id, data, format);
 
       return c.json({ data: { changes_count: 1 }, meta: {} });
     } catch (error) {

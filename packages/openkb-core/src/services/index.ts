@@ -3,3 +3,7 @@ export * from './section-service.js';
 export * from './change-tracker.js';
 export * from './export-service.js';
 export * from './import-service.js';
+export * from './user-service.js';
+export * from './api-key-service.js';
+export * from './session-service.js';
+export * from './search-service.js';

@@ -46,23 +46,31 @@
 
 ---
 
-## MVP-2: Enhanced Features (Planned)
+## MVP-2: Enhanced Features (Completed)
 
-**Target**: Q2 2025
+**Status**: Completed on 2026-02-10
+**Version**: v2.0.0
 **Scope**: Multi-user, real-time, deployment
 
-### In Scope
+### Delivered Features
 
-| Feature | Effort | Details |
+| Feature | Status | Details |
 |---------|--------|---------|
-| Docker support | Medium | Dockerfile, docker-compose, registry images |
-| Authentication | Medium | User login, API key auth, session management |
-| Authorization | Medium | Role-based access control (Admin, Editor, Viewer) |
-| Real-time ingestion | Medium | Watch folder, auto-import on file change |
-| Plugin system | Large | Custom sections, schema extensions |
-| Full-text search | Medium | Upgrade from client-side Fuse.js to backend |
-| Web deployment | Large | Vercel, Railway, Heroku templates |
-| API documentation | Medium | OpenAPI/Swagger UI |
+| Docker support | ✓ Done | Multi-stage Dockerfile, docker-compose.yml, graceful shutdown |
+| Authentication | ✓ Done | User registration/login, session cookies, email/password auth |
+| Authorization | ✓ Done | API key auth for M2M, RBAC with Admin/Editor/Viewer roles |
+| Full-text search | ✓ Done | SQLite FTS5 backend, server-side ranking, search API endpoint |
+| API documentation | ✓ Done | OpenAPI 3.1 spec, Scalar UI at /api/docs, auto-generated from routes |
+| Plugin system | ✓ Done | Hook-based ESM loader, lifecycle hooks, custom section registration |
+| Testing | ✓ Done | 135+ comprehensive tests, security hardening with 6 critical fixes |
+
+### Deferred to MVP-3
+
+| Feature | Reason |
+|---------|--------|
+| Real-time ingestion | File watcher added to MVP-3, manual ingest via CLI/API sufficient for MVP-2 |
+| Web deployment | Vercel/Railway/Heroku templates deferred, Docker first |
+| OAuth2/SAML | SSO support deferred to MVP-3 |
 
 ### Out of Scope (MVP-2)
 

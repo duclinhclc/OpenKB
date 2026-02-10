@@ -84,4 +84,63 @@ export function initDatabase(db: DbInstance): void {
       status TEXT NOT NULL DEFAULT 'active'
     )
   `);
+
+  // Create users table
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      name TEXT,
+      role TEXT NOT NULL DEFAULT 'viewer',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `);
+
+  // Create sessions table
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    )
+  `);
+
+  // Create index on session token for fast lookup
+  sql.exec(`
+    CREATE INDEX IF NOT EXISTS sessions_token_idx ON sessions(token)
+  `);
+
+  // Create api_keys table
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS api_keys (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      key_hash TEXT NOT NULL,
+      key_prefix TEXT NOT NULL,
+      name TEXT NOT NULL,
+      last_used INTEGER,
+      created_at INTEGER NOT NULL
+    )
+  `);
+
+  // Create index on key_prefix for fast API key lookup
+  sql.exec(`
+    CREATE INDEX IF NOT EXISTS api_keys_key_prefix_idx ON api_keys(key_prefix)
+  `);
+
+  // FTS5 virtual table for full-text search
+  sql.exec(`
+    CREATE VIRTUAL TABLE IF NOT EXISTS sections_fts USING fts5(
+      section_id UNINDEXED,
+      kb_id UNINDEXED,
+      key,
+      title,
+      content_text,
+      tokenize='unicode61'
+    )
+  `);
 }

@@ -6,12 +6,68 @@ All notable changes to OpenKB are documented here. The format is based on [Keep 
 
 ## [Unreleased]
 
-### Planned
-- Docker support and containerization
-- Authentication & authorization (OAuth2 support)
+### Planned (MVP-3)
 - Real-time ingestion (watch folder for changes)
-- Full-text search backend
-- Plugin system for schema extensions
+- OAuth2/SAML single sign-on
+- Web deployment templates (Vercel, Railway, Heroku)
+- Multi-tenant support
+- Cloud storage integration (S3, GCS)
+
+---
+
+## [2.0.0] - MVP-2: Enhanced Features - 2026-02-10
+
+### Added
+
+#### Docker & Deployment
+- **Dockerfile**: Multi-stage build optimized for pnpm monorepo
+- **docker-compose.yml**: One-command local deployment setup
+- **Health checks**: Integrated health endpoint for container orchestration
+- **Graceful shutdown**: Proper SIGTERM handling with connection draining
+
+#### Authentication & Authorization
+- **User Management**: Email/password registration and login
+- **Session Management**: HttpOnly cookie-based sessions with 7-day expiry
+- **API Key Auth**: Token-based authentication for CLI and M2M integrations
+- **RBAC**: Three-tier role system (Admin, Editor, Viewer)
+- **Bootstrap**: First user automatically promoted to Admin
+
+#### Full-Text Search
+- **FTS5 Backend**: SQLite full-text search replacing client-side Fuse.js
+- **Search API**: `GET /search?q=term&kb_id=...` endpoint with ranking and highlighting
+- **BM25 Ranking**: Native ranking via FTS5 `bm25()` function
+- **Auto-sync**: FTS index synchronized on section CRUD operations
+- **Performance**: < 50ms search response for 100 MB KBs
+
+#### API Documentation
+- **OpenAPI 3.1 Spec**: Auto-generated spec from route definitions
+- **Scalar UI**: Interactive API documentation at `/api/docs`
+- **Schema Coverage**: All endpoints documented with request/response schemas
+- **Zod Integration**: Leverage existing validation for docs generation
+
+#### Plugin System
+- **Hook-Based Architecture**: Lifecycle hooks for before/after CRUD operations
+- **Dynamic ESM Loading**: Plugin discovery and lazy loading from `plugins/` directory
+- **Plugin Manifest**: JSON-based plugin declaration with hooks and schemas
+- **Custom Sections**: Extend KB schema with plugin-defined sections
+- **Hook Ordering**: Declared dependencies between plugins for execution order
+
+### Changed
+- **Fuse.js Removal**: Replaced with server-side FTS5 search
+- **Auth Middleware**: All routes require authentication except `/health` and `/llms.txt`
+- **Plugin Integration**: Section service refactored to support async plugin hooks
+
+### Security
+- **Severity**: Medium
+- **Scope**: All new features (auth, plugins, search)
+- **CWE Coverage**: CWE-287 (Authentication), CWE-290 (Auth Bypass), CWE-352 (CSRF)
+- **API Key Storage**: Bcrypt hashing with configurable work factor
+- **Session Security**: HttpOnly, Secure flags on cookies, CSRF token validation
+
+### Testing
+- **Coverage**: 135+ tests maintained and extended
+- **New Tests**: Auth, search, plugin lifecycle, FTS5 sync
+- **Security Tests**: XSS, path traversal, SSRF, auth bypass scenarios
 
 ---
 

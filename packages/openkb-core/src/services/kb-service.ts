@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { DbInstance } from '../db/connection.js';
 import { knowledgeBases, sections, entries, changes, sources } from '../db/tables.js';
 import { trackChange } from './change-tracker.js';
+import { deindexKB } from './search-service.js';
 import type { KBDataV1 } from '../schema/kb-schema-v1.js';
 import { SCHEMA_VERSION } from '../schema/kb-schema-v1.js';
 
@@ -79,6 +80,9 @@ export function getKBMeta(db: DbInstance, id: string): KBMetadata | null {
  * Wrapped in a transaction for atomicity
  */
 export function deleteKB(db: DbInstance, id: string): void {
+  // Deindex FTS before transaction
+  deindexKB(db, id);
+
   db.transaction((tx) => {
     // tx has same query interface as db, safe cast for trackChange
     const txDb = tx as unknown as DbInstance;

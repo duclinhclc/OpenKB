@@ -1,0 +1,13 @@
+node_modules
+.git
+.gitignore
+data/
+*.db
+.env
+.env.*
+plans/
+docs/
+.claude/
+.turbo
+coverage/
+*.test.ts

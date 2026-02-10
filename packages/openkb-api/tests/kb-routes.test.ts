@@ -8,10 +8,10 @@ describe('KB Routes', () => {
   let db: DbInstance
   let app: ReturnType<typeof createKBRoutes>
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = createInMemoryDb()
     initDatabase(db)
-    seedDemoKB(db)
+    await seedDemoKB(db)
     app = createKBRoutes(db)
   })
 
@@ -251,7 +251,7 @@ describe('KB Routes', () => {
         ai_notes: { usage_guidelines: 'Guide' },
       }
 
-      importKB(db, 'kb1', testData, 'json')
+      await importKB(db, 'kb1', testData, 'json')
 
       const kb1Response = await app.request('/kb1/sections/company_overview', {
         method: 'GET',

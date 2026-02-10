@@ -17,7 +17,9 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.9",
+    "@hono/zod-openapi": "^1.2.1",
     "@openkb/core": "workspace:*",
+    "@scalar/hono-api-reference": "^0.9.40",
     "hono": "^4.11.9",
     "yaml": "^2.8.2",
     "zod": "^4.3.6"

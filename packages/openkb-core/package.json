@@ -19,12 +19,14 @@
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "drizzle-kit": "^0.31.9",
     "tsup": "^8.4.0",
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",
     "drizzle-orm": "^0.45.1",
     "yaml": "^2.8.2",

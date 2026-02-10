@@ -2,6 +2,9 @@ import { eq, and } from 'drizzle-orm';
 import type { DbInstance } from '../db/connection.js';
 import { sections, entries } from '../db/tables.js';
 import { trackChange } from './change-tracker.js';
+import { indexSection, deindexSection } from './search-service.js';
+import { extractText } from '../utils/text-extractor.js';
+import { pluginRegistry } from '../plugins/plugin-registry.js';
 
 export interface Section {
   id: string;
@@ -15,45 +18,49 @@ export interface Section {
 }
 
 /**
- * Create or update a section
+ * Create or update a section.
+ * Async because plugin hooks may be async.
  */
-export function upsertSection(
+export async function upsertSection(
   db: DbInstance,
   kbId: string,
   key: string,
   title: string,
   content: unknown
-): void {
+): Promise<void> {
   const now = new Date();
-  const contentJson = JSON.stringify(content);
 
-  // Check if section exists
+  // Check if section exists (determines create vs update)
   const existing = db
     .select()
     .from(sections)
     .where(and(eq(sections.kbId, kbId), eq(sections.key, key)))
     .get();
 
+  const hookType = existing ? 'update' : 'create';
+
+  // Execute before hook — allows plugins to transform data
+  const beforeCtx = await pluginRegistry.executeHook(
+    `section:before-${hookType}` as any,
+    { kbId, sectionKey: key, data: content }
+  );
+
+  // Use potentially transformed data from plugins
+  const finalContent = beforeCtx.data ?? content;
+  const contentJson = JSON.stringify(finalContent);
+
   if (existing) {
-    // Update existing section
     db.update(sections)
-      .set({
-        title,
-        content: contentJson,
-        updatedAt: now,
-      })
+      .set({ title, content: contentJson, updatedAt: now })
       .where(eq(sections.id, existing.id))
       .run();
 
     trackChange(db, kbId, 'update', key, `Updated section: ${title}`);
+    indexSection(db, existing.id, kbId, key, title, extractText(finalContent));
   } else {
-    // Create new section
     const id = crypto.randomUUID();
     db.insert(sections).values({
-      id,
-      kbId,
-      key,
-      title,
+      id, kbId, key, title,
       content: contentJson,
       sortOrder: 0,
       createdAt: now,
@@ -61,7 +68,14 @@ export function upsertSection(
     }).run();
 
     trackChange(db, kbId, 'create', key, `Created section: ${title}`);
+    indexSection(db, id, kbId, key, title, extractText(finalContent));
   }
+
+  // Execute after hook
+  await pluginRegistry.executeHook(
+    `section:after-${hookType}` as any,
+    { kbId, sectionKey: key, data: finalContent }
+  );
 }
 
 /**
@@ -74,9 +88,7 @@ export function getSection(db: DbInstance, kbId: string, key: string): Section |
     .where(and(eq(sections.kbId, kbId), eq(sections.key, key)))
     .get();
 
-  if (!section) {
-    return null;
-  }
+  if (!section) return null;
 
   let parsedContent: unknown;
   try {
@@ -98,25 +110,35 @@ export function getSection(db: DbInstance, kbId: string, key: string): Section |
 }
 
 /**
- * Delete a section and all its entries
- * Wrapped in a transaction for atomicity
+ * Delete a section and all its entries.
+ * Async because plugin hooks may be async.
  */
-export function deleteSection(db: DbInstance, kbId: string, key: string): void {
+export async function deleteSection(db: DbInstance, kbId: string, key: string): Promise<void> {
   const section = db
     .select()
     .from(sections)
     .where(and(eq(sections.kbId, kbId), eq(sections.key, key)))
     .get();
 
-  if (!section) {
-    return;
-  }
+  if (!section) return;
+
+  // Before delete hook
+  await pluginRegistry.executeHook('section:before-delete', {
+    kbId, sectionKey: key, data: section,
+  });
+
+  // Deindex from FTS before deleting
+  deindexSection(db, section.id);
 
   db.transaction((tx) => {
-    // tx has same query interface as db, safe cast for trackChange
     const txDb = tx as unknown as DbInstance;
     tx.delete(entries).where(eq(entries.sectionId, section.id)).run();
     tx.delete(sections).where(eq(sections.id, section.id)).run();
     trackChange(txDb, kbId, 'delete', key, `Deleted section: ${section.title}`);
+  });
+
+  // After delete hook
+  await pluginRegistry.executeHook('section:after-delete', {
+    kbId, sectionKey: key,
   });
 }

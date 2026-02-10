@@ -67,9 +67,9 @@ describe('Export and Import', () => {
   })
 
   describe('exportKB', () => {
-    it('should export KB as JSON', () => {
+    it('should export KB as JSON', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
       expect(json).toBeDefined()
@@ -80,9 +80,9 @@ describe('Export and Import', () => {
       expect(exported.data).toBeDefined()
     })
 
-    it('should export KB as YAML', () => {
+    it('should export KB as YAML', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const yaml = exportKB(db, kbId, 'yaml')
       expect(yaml).toBeDefined()
@@ -91,9 +91,9 @@ describe('Export and Import', () => {
       expect(yaml).toContain('data:')
     })
 
-    it('should include metadata in export', () => {
+    it('should include metadata in export', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
       const exported: ExportedKB = JSON.parse(json)
@@ -104,9 +104,9 @@ describe('Export and Import', () => {
       expect(exported.metadata.exported_at).toBeDefined()
     })
 
-    it('should include KB data in export', () => {
+    it('should include KB data in export', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
       const exported: ExportedKB = JSON.parse(json)
@@ -114,24 +114,24 @@ describe('Export and Import', () => {
       expect(exported.data).toEqual(testKBData)
     })
 
-    it('should throw for non-existent KB', () => {
+    it('should throw for non-existent KB', async () => {
       expect(() => exportKB(db, 'nonexistent', 'json')).toThrow(
         'Knowledge base not found'
       )
     })
 
-    it('should produce valid JSON format', () => {
+    it('should produce valid JSON format', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
 
       expect(() => JSON.parse(json)).not.toThrow()
     })
 
-    it('should format JSON with indentation', () => {
+    it('should format JSON with indentation', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
 
@@ -141,16 +141,16 @@ describe('Export and Import', () => {
   })
 
   describe('importKB', () => {
-    it('should import JSON data', () => {
+    it('should import JSON data', async () => {
       createKB(db, kbId, 'Test KB')
 
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const kb = getKB(db, kbId)
       expect(kb).toEqual(testKBData)
     })
 
-    it('should import YAML string', () => {
+    it('should import YAML string', async () => {
       createKB(db, kbId, 'Test KB')
 
       const yaml = `
@@ -194,24 +194,24 @@ ai_notes:
   usage_guidelines: Test guidelines
 `
 
-      importKB(db, kbId, yaml, 'yaml')
+      await importKB(db, kbId, yaml, 'yaml')
 
       const kb = getKB(db, kbId)
       expect(kb?.company_overview.vision).toBe('Test vision')
       expect(kb?.products[0].name).toBe('Product A')
     })
 
-    it('should import JSON string', () => {
+    it('should import JSON string', async () => {
       createKB(db, kbId, 'Test KB')
 
       const jsonString = JSON.stringify(testKBData)
-      importKB(db, kbId, jsonString, 'json')
+      await importKB(db, kbId, jsonString, 'json')
 
       const kb = getKB(db, kbId)
       expect(kb).toEqual(testKBData)
     })
 
-    it('should import wrapped format with metadata', () => {
+    it('should import wrapped format with metadata', async () => {
       createKB(db, kbId, 'Test KB')
 
       const wrapped = {
@@ -224,25 +224,25 @@ ai_notes:
         data: testKBData,
       }
 
-      importKB(db, kbId, JSON.stringify(wrapped), 'json')
+      await importKB(db, kbId, JSON.stringify(wrapped), 'json')
 
       const kb = getKB(db, kbId)
       expect(kb).toEqual(testKBData)
     })
 
-    it('should validate imported data against schema', () => {
+    it('should validate imported data against schema', async () => {
       createKB(db, kbId, 'Test KB')
 
       const invalid = {
         company_overview: { vision: 'test' },
       }
 
-      expect(() => importKB(db, kbId, invalid, 'json')).toThrow()
+      await expect(importKB(db, kbId, invalid, 'json')).rejects.toThrow()
     })
 
-    it('should track import change', () => {
+    it('should track import change', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const changes = getChanges(db, kbId)
       const importChange = changes.find((c) => c.type === 'import')
@@ -253,9 +253,9 @@ ai_notes:
   })
 
   describe('Roundtrip export/import', () => {
-    it('should preserve data through export/import cycle', () => {
+    it('should preserve data through export/import cycle', async () => {
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, testKBData, 'json')
+      await importKB(db, kbId, testKBData, 'json')
 
       const json = exportKB(db, kbId, 'json')
       const exported: ExportedKB = JSON.parse(json)
@@ -265,7 +265,7 @@ ai_notes:
       const kbId2 = 'imported-kb'
       createKB(db2, kbId2, 'Imported KB')
 
-      importKB(db2, kbId2, exported.data, 'json')
+      await importKB(db2, kbId2, exported.data, 'json')
 
       const kb1 = getKB(db, kbId)
       const kb2 = getKB(db2, kbId2)
@@ -273,7 +273,7 @@ ai_notes:
       expect(kb2).toEqual(kb1)
     })
 
-    it('should preserve complex nested structures', () => {
+    it('should preserve complex nested structures', async () => {
       const complexData = {
         company_overview: {
           vision: 'Vision with special chars: @#$%',
@@ -325,7 +325,7 @@ ai_notes:
       }
 
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, complexData, 'json')
+      await importKB(db, kbId, complexData, 'json')
 
       const json = exportKB(db, kbId, 'json')
       const exported: ExportedKB = JSON.parse(json)
@@ -333,7 +333,7 @@ ai_notes:
       expect(exported.data).toEqual(complexData)
     })
 
-    it('should handle custom sections in roundtrip', () => {
+    it('should handle custom sections in roundtrip', async () => {
       const withCustom = {
         ...testKBData,
         custom_legal: { terms: 'Terms of Service' },
@@ -341,7 +341,7 @@ ai_notes:
       }
 
       createKB(db, kbId, 'Test KB')
-      importKB(db, kbId, withCustom, 'json')
+      await importKB(db, kbId, withCustom, 'json')
 
       const json = exportKB(db, kbId, 'json')
       const exported: ExportedKB = JSON.parse(json)
@@ -352,20 +352,16 @@ ai_notes:
   })
 
   describe('Error handling', () => {
-    it('should throw on invalid JSON format', () => {
+    it('should throw on invalid JSON format', async () => {
       createKB(db, kbId, 'Test KB')
 
-      expect(() =>
-        importKB(db, kbId, 'not valid json {]', 'json')
-      ).toThrow()
+      await expect(importKB(db, kbId, 'not valid json {]', 'json')).rejects.toThrow()
     })
 
-    it('should throw on invalid YAML format', () => {
+    it('should throw on invalid YAML format', async () => {
       createKB(db, kbId, 'Test KB')
 
-      expect(() =>
-        importKB(db, kbId, 'invalid:\n  - yaml:\n  broken:', 'yaml')
-      ).toThrow()
+      await expect(importKB(db, kbId, 'invalid:\n  - yaml:\n  broken:', 'yaml')).rejects.toThrow()
     })
   })
 })

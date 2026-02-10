@@ -7,10 +7,10 @@ describe('Changes Routes', () => {
   let db: DbInstance
   let app: ReturnType<typeof createChangesRoutes>
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = createInMemoryDb()
     initDatabase(db)
-    seedDemoKB(db)
+    await seedDemoKB(db)
     app = createChangesRoutes(db)
   })
 

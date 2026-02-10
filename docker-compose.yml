@@ -1,0 +1,15 @@
+services:
+  openkb:
+    build: .
+    ports:
+      - "${OPENKB_API_PORT:-4101}:4101"
+    volumes:
+      - openkb-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - OPENKB_API_PORT=4101
+      - OPENKB_DB_PATH=/app/data/openkb.db
+    restart: unless-stopped
+
+volumes:
+  openkb-data:

@@ -7,7 +7,7 @@ import { demoKBData } from './demo-kb-data.js';
  * Seed database with demo knowledge base
  * Idempotent - skips if "default" KB already exists
  */
-export function seedDemoKB(db: DbInstance): void {
+export async function seedDemoKB(db: DbInstance): Promise<void> {
   const kbId = 'default';
 
   // Check if KB already exists
@@ -21,7 +21,7 @@ export function seedDemoKB(db: DbInstance): void {
   createKB(db, kbId, 'AcmeTech Knowledge Base');
 
   // Import demo data
-  importKB(db, kbId, demoKBData, 'json');
+  await importKB(db, kbId, demoKBData, 'json');
 
   console.log('Demo KB "default" seeded successfully');
 }

@@ -6,6 +6,9 @@
 
 const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:4101';
 
+/** Default fetch options with credentials for session cookies */
+const fetchOpts: RequestInit = { credentials: 'include' };
+
 export interface KBData {
   name: string;
   schema_version: string;
@@ -38,7 +41,7 @@ export interface ChangesResponse {
  */
 export async function fetchKB(org: string = 'default'): Promise<KBData | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/kb/${org}`);
+    const response = await fetch(`${API_BASE_URL}/kb/${org}`, fetchOpts);
     if (!response.ok) {
       console.error(`Failed to fetch KB: ${response.statusText}`);
       return null;
@@ -56,7 +59,7 @@ export async function fetchKB(org: string = 'default'): Promise<KBData | null> {
  */
 export async function fetchSection(org: string, section: string): Promise<any | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/kb/${org}/sections/${section}`);
+    const response = await fetch(`${API_BASE_URL}/kb/${org}/sections/${section}`, fetchOpts);
     if (!response.ok) {
       console.error(`Failed to fetch section ${section}: ${response.statusText}`);
       return null;
@@ -83,7 +86,7 @@ export async function fetchChanges(opts: {
       limit: String(opts.limit || 50),
       offset: String(opts.offset || 0)
     });
-    const response = await fetch(`${API_BASE_URL}/changes?${params}`);
+    const response = await fetch(`${API_BASE_URL}/changes?${params}`, fetchOpts);
     if (!response.ok) {
       console.error(`Failed to fetch changes: ${response.statusText}`);
       return null;

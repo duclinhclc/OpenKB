@@ -19,7 +19,7 @@ describe('KB Service', () => {
   })
 
   describe('createKB', () => {
-    it('should create a new knowledge base', () => {
+    it('should create a new knowledge base', async () => {
       createKB(db, 'test-kb', 'Test Knowledge Base')
 
       const meta = getKBMeta(db, 'test-kb')
@@ -28,14 +28,14 @@ describe('KB Service', () => {
       expect(meta?.name).toBe('Test Knowledge Base')
     })
 
-    it('should set schema version to v1', () => {
+    it('should set schema version to v1', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const meta = getKBMeta(db, 'test-kb')
       expect(meta?.schemaVersion).toBe('v1')
     })
 
-    it('should set created and updated timestamps', () => {
+    it('should set created and updated timestamps', async () => {
       const beforeCreate = new Date()
       createKB(db, 'test-kb', 'Test KB')
       const afterCreate = new Date()
@@ -47,7 +47,7 @@ describe('KB Service', () => {
       expect(meta!.createdAt.getTime()).toBeLessThanOrEqual(afterCreate.getTime())
     })
 
-    it('should track creation change', () => {
+    it('should track creation change', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const meta = getKBMeta(db, 'test-kb')
@@ -56,12 +56,12 @@ describe('KB Service', () => {
   })
 
   describe('getKB', () => {
-    it('should return null for non-existent KB', () => {
+    it('should return null for non-existent KB', async () => {
       const kb = getKB(db, 'nonexistent')
       expect(kb).toBeNull()
     })
 
-    it('should return empty KB after creation', () => {
+    it('should return empty KB after creation', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const kb = getKB(db, 'test-kb')
@@ -69,7 +69,7 @@ describe('KB Service', () => {
       expect(kb).toEqual({})
     })
 
-    it('should assemble KB with sections', () => {
+    it('should assemble KB with sections', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const sectionData = {
@@ -77,18 +77,18 @@ describe('KB Service', () => {
         mission: 'Test mission',
       }
 
-      upsertSection(db, 'test-kb', 'company_overview', 'Company Overview', sectionData)
+      await upsertSection(db, 'test-kb', 'company_overview', 'Company Overview', sectionData)
 
       const kb = getKB(db, 'test-kb')
       expect(kb).toBeDefined()
       expect(kb?.company_overview).toEqual(sectionData)
     })
 
-    it('should parse JSON section content', () => {
+    it('should parse JSON section content', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const arrayData = ['item1', 'item2', 'item3']
-      upsertSection(db, 'test-kb', 'products', 'Products', arrayData)
+      await upsertSection(db, 'test-kb', 'products', 'Products', arrayData)
 
       const kb = getKB(db, 'test-kb')
       expect(kb?.products).toEqual(arrayData)
@@ -96,15 +96,15 @@ describe('KB Service', () => {
   })
 
   describe('getKBMeta', () => {
-    it('should return null for non-existent KB', () => {
+    it('should return null for non-existent KB', async () => {
       const meta = getKBMeta(db, 'nonexistent')
       expect(meta).toBeNull()
     })
 
-    it('should return metadata without full content', () => {
+    it('should return metadata without full content', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
-      upsertSection(db, 'test-kb', 'large_section', 'Large', {
+      await upsertSection(db, 'test-kb', 'large_section', 'Large', {
         data: Array(10000).fill('x'),
       })
 
@@ -115,7 +115,7 @@ describe('KB Service', () => {
       expect(meta?.schemaVersion).toBe('v1')
     })
 
-    it('should return KB timestamps', () => {
+    it('should return KB timestamps', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const meta = getKBMeta(db, 'test-kb')
@@ -125,7 +125,7 @@ describe('KB Service', () => {
   })
 
   describe('deleteKB', () => {
-    it('should delete knowledge base', () => {
+    it('should delete knowledge base', async () => {
       createKB(db, 'test-kb', 'Test KB')
       expect(getKBMeta(db, 'test-kb')).toBeDefined()
 
@@ -134,10 +134,10 @@ describe('KB Service', () => {
       expect(getKBMeta(db, 'test-kb')).toBeNull()
     })
 
-    it('should cascade delete sections', () => {
+    it('should cascade delete sections', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
-      upsertSection(db, 'test-kb', 'company_overview', 'Company', {
+      await upsertSection(db, 'test-kb', 'company_overview', 'Company', {
         vision: 'Test',
       })
 
@@ -148,7 +148,7 @@ describe('KB Service', () => {
       expect(getSection(db, 'test-kb', 'company_overview')).toBeNull()
     })
 
-    it('should cascade delete changes but keep audit entry', () => {
+    it('should cascade delete changes but keep audit entry', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       const changesBefore = getChanges(db, 'test-kb')
@@ -162,7 +162,7 @@ describe('KB Service', () => {
       expect(changesAfter[0].type).toBe('delete')
     })
 
-    it('should be idempotent', () => {
+    it('should be idempotent', async () => {
       createKB(db, 'test-kb', 'Test KB')
 
       deleteKB(db, 'test-kb')
@@ -173,7 +173,7 @@ describe('KB Service', () => {
   })
 
   describe('KB roundtrip', () => {
-    it('should support create and get roundtrip', () => {
+    it('should support create and get roundtrip', async () => {
       const kbId = 'roundtrip-test'
       const kbName = 'Roundtrip Test KB'
 

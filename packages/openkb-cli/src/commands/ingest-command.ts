@@ -54,7 +54,7 @@ export function registerIngestCommand(program: Command): void {
           const content = await response.text()
           const urlKey = new URL(options.url).pathname.replace(/\//g, '-') || 'url-content'
 
-          upsertSection(db, options.kb, urlKey, options.url, content)
+          await upsertSection(db, options.kb, urlKey, options.url, content)
 
           sectionsUpdated++
           success(`Ingested content from URL as section: ${urlKey}`)
@@ -74,7 +74,7 @@ export function registerIngestCommand(program: Command): void {
 
               const data = format === 'json' ? content : content
 
-              importKB(db, options.kb, data, format === 'yaml' ? 'yaml' : 'json')
+              await importKB(db, options.kb, data, format === 'yaml' ? 'yaml' : 'json')
 
               filesProcessed++
               info(`Imported: ${file}`)

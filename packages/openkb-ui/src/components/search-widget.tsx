@@ -1,10 +1,9 @@
 /**
- * Search widget component using Preact and Fuse.js
- * Client-side search across all KB content
+ * Search widget component using Preact with server-side FTS5 search
+ * Sends queries to the API search endpoint instead of client-side Fuse.js
  */
 import { h } from 'preact';
 import { useState, useEffect, useRef } from 'preact/hooks';
-import Fuse from 'fuse.js';
 
 interface SearchResult {
   section: string;
@@ -19,48 +18,9 @@ export default function SearchWidget() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [fuse, setFuse] = useState<Fuse<any> | null>(null);
   const [loading, setLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<NodeJS.Timeout>();
-
-  // Load KB data and build search index on mount
-  useEffect(() => {
-    async function loadKB() {
-      try {
-        setLoading(true);
-        const response = await fetch(`${API_BASE_URL}/kb/default`);
-        if (!response.ok) return;
-
-        const data = await response.json();
-
-        // Build searchable items from sections
-        const items = Object.entries(data.sections || {}).map(([key, section]: [string, any]) => ({
-          section: key,
-          title: section.title || key,
-          content: typeof section.content === 'string'
-            ? section.content
-            : JSON.stringify(section.content)
-        }));
-
-        // Initialize Fuse.js
-        const fuseInstance = new Fuse(items, {
-          keys: ['title', 'content'],
-          threshold: 0.3,
-          includeScore: true,
-          minMatchCharLength: 2
-        });
-
-        setFuse(fuseInstance);
-      } catch (error) {
-        console.error('Failed to load KB for search:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadKB();
-  }, []);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -74,35 +34,45 @@ export default function SearchWidget() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Debounced search
+  // Debounced search via API
   useEffect(() => {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
 
-    if (!query.trim() || !fuse) {
+    if (!query.trim()) {
       setResults([]);
       setIsOpen(false);
       return;
     }
 
-    debounceRef.current = setTimeout(() => {
-      const searchResults = fuse.search(query, { limit: 8 });
-
-      const formatted = searchResults.map(result => {
-        const item = result.item;
-        const snippet = item.content.substring(0, 120);
-
-        return {
-          section: item.section,
-          title: item.title,
-          snippet: snippet + (snippet.length >= 120 ? '...' : ''),
-          score: result.score || 0
-        };
-      });
-
-      setResults(formatted);
-      setIsOpen(formatted.length > 0);
+    debounceRef.current = setTimeout(async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(
+          `${API_BASE_URL}/search?q=${encodeURIComponent(query)}&kb_id=default`,
+          { credentials: 'include' }
+        );
+        if (!response.ok) {
+          setResults([]);
+          setIsOpen(false);
+          return;
+        }
+        const { data } = await response.json();
+        const formatted = (data || []).map((r: any) => ({
+          section: r.key,
+          title: r.title,
+          snippet: r.snippet,
+          score: r.rank,
+        }));
+        setResults(formatted);
+        setIsOpen(formatted.length > 0);
+      } catch {
+        setResults([]);
+        setIsOpen(false);
+      } finally {
+        setLoading(false);
+      }
     }, 300);
 
     return () => {
@@ -110,7 +80,7 @@ export default function SearchWidget() {
         clearTimeout(debounceRef.current);
       }
     };
-  }, [query, fuse]);
+  }, [query]);
 
   function handleInputChange(e: Event) {
     const target = e.target as HTMLInputElement;
@@ -141,10 +111,9 @@ export default function SearchWidget() {
         <input
           type="text"
           class="search-input"
-          placeholder={loading ? 'Loading search...' : 'Search knowledge base...'}
+          placeholder={loading ? 'Searching...' : 'Search knowledge base...'}
           value={query}
           onInput={handleInputChange}
-          disabled={loading}
         />
       </div>
 
@@ -158,7 +127,7 @@ export default function SearchWidget() {
               onClick={handleResultClick}
             >
               <div class="result-title">{result.title}</div>
-              <div class="result-snippet">{result.snippet}</div>
+              <div class="result-snippet" dangerouslySetInnerHTML={{ __html: result.snippet }} />
             </a>
           ))}
         </div>

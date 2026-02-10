@@ -3,18 +3,20 @@ import type { DbInstance } from '../db/connection.js';
 import { KBSchemaV1 } from '../schema/kb-schema-v1.js';
 import { upsertSection } from './section-service.js';
 import { trackChange } from './change-tracker.js';
+import { pluginRegistry } from '../plugins/plugin-registry.js';
 
 export type ImportFormat = 'json' | 'yaml';
 
 /**
- * Import data into a knowledge base
+ * Import data into a knowledge base.
+ * Async because upsertSection is async (plugin hooks).
  */
-export function importKB(
+export async function importKB(
   db: DbInstance,
   kbId: string,
   data: unknown,
   format: ImportFormat
-): void {
+): Promise<void> {
   let parsed: unknown;
 
   // Parse based on format
@@ -42,8 +44,19 @@ export function importKB(
     kbData = (parsed as { data: unknown }).data;
   }
 
+  // Before parse hook
+  const ctx = await pluginRegistry.executeHook('ingest:before-parse', {
+    kbId, data: kbData,
+  });
+  kbData = ctx.data ?? kbData;
+
   // Validate against schema
   const validated = KBSchemaV1.parse(kbData);
+
+  // After parse hook
+  await pluginRegistry.executeHook('ingest:after-parse', {
+    kbId, data: validated,
+  });
 
   // Import each section
   const sectionMap: Record<string, { title: string; content: unknown }> = {
@@ -57,15 +70,15 @@ export function importKB(
     ai_notes: { title: 'AI Notes', content: validated.ai_notes },
   };
 
-  // Upsert each section
+  // Upsert each section (await async calls)
   for (const [key, { title, content }] of Object.entries(sectionMap)) {
-    upsertSection(db, kbId, key, title, content);
+    await upsertSection(db, kbId, key, title, content);
   }
 
   // Handle custom sections (from catchall)
   for (const [key, value] of Object.entries(validated)) {
     if (!sectionMap[key]) {
-      upsertSection(db, kbId, key, key, value);
+      await upsertSection(db, kbId, key, key, value);
     }
   }
 

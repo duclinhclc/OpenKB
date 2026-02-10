@@ -55,12 +55,12 @@ export function registerStartCommand(program: Command): void {
         const defaultKB = getKB(db, 'default')
         if (!defaultKB) {
           info('Seeding demo data...')
-          seedDemoKB(db)
+          await seedDemoKB(db)
           success('Demo data seeded')
         }
       } catch (err) {
         info('Seeding demo data...')
-        seedDemoKB(db)
+        await seedDemoKB(db)
         success('Demo data seeded')
       }
 

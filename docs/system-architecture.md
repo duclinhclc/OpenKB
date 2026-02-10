@@ -127,32 +127,82 @@ status (string)      — 'active' | 'inactive'
 ```
 
 **Routes**:
+- `/auth/*` — User registration, login, logout
 - `/kb/*` — KB retrieval
+- `/search` — Full-text search endpoint
 - `/ingest/*` — Data import
 - `/changes` — Audit trail
 - `/health` — Liveness checks
 - `/llms.txt` — LLM context format
+- `/openapi.json` — OpenAPI spec
+- `/api/docs` — Interactive API documentation
 
-**Middleware**:
+**Middleware Stack**:
 - CORS: Allow browser + localhost origins
 - Logger: Request/response logging
+- Auth Middleware: Session + API key validation
 - Error Handler: Consistent error responses with internal detail masking
 - Content Negotiation: JSON vs YAML
 - Path Validation: Prevent path traversal attacks
 - URL Validation: Prevent SSRF attacks with IPv4/IPv6 and DNS rebinding checks
 
-**Security Enhancements** (Phase 1):
+**Security Enhancements** (MVP-2):
 - HTML sanitization via DOMPurify integration
 - Path traversal prevention in file operations
 - SSRF protection with DNS rebinding detection
 - Error handling masks internal implementation details
 - Atomic transactions for KB and section deletes
+- Session-based auth with HttpOnly cookies
+- API key auth with bcrypt hashing
+- Role-based access control (Admin/Editor/Viewer)
+
+## Database Schema (MVP-2 Extensions)
+
+### users
+```
+id (string, PK)      — User identifier
+email (string, unique) — Email address
+password (string)    — Bcrypt hashed password
+name (string)        — Display name
+role (string)        — 'admin' | 'editor' | 'viewer'
+created_at (timestamp)
+updated_at (timestamp)
+```
+
+### sessions
+```
+id (string, PK)      — Session token
+user_id (string, FK) — Reference to user
+expires_at (timestamp) — Session expiry time
+created_at (timestamp)
+```
+
+### api_keys
+```
+id (string, PK)      — API key identifier
+user_id (string, FK) — Reference to user
+key_hash (string)    — Bcrypt hashed key
+name (string)        — Key description
+last_used (timestamp)
+created_at (timestamp)
+expires_at (timestamp, nullable)
+```
+
+### sections_fts
+```
+section_id (string, FK) — Reference to section
+kb_id (string, FK)   — Reference to KB
+key (string)         — Section identifier
+title (string)       — Section title
+content_text (text)  — Indexed content
+Virtual table for full-text search
+```
 
 ## UI Architecture
 
 **Framework**: Astro 5 (static site generator) + Preact (runtime)
 **Port**: 4100
-**Search**: Fuse.js (fuzzy search on client)
+**Search**: Server-side FTS5 via API (client calls `GET /search?q=...`)
 
 **Pages**:
 - `/` — KB overview
@@ -180,6 +230,45 @@ status (string)      — 'active' | 'inactive'
 | `exportKB(db, kbId)` | Export to JSON |
 | `trackChange(db, kbId, change)` | Log modification |
 | `seedDemoKB(db)` | Populate demo data |
+| `searchKB(db, kbId, query, limit)` | Full-text search via FTS5 |
+| `registerPlugin(manifest, handlers)` | Register plugin hooks |
+| `executeHook(eventType, context)` | Execute plugin lifecycle hooks |
+
+## Plugin System Architecture
+
+**Plugin Discovery**: Scans `{project}/plugins/` at startup for `manifest.json` files
+**Plugin Manifest** (example):
+```json
+{
+  "name": "my-plugin",
+  "version": "1.0.0",
+  "hooks": [
+    "section:before-create",
+    "section:after-update",
+    "ingest:before-parse"
+  ],
+  "dependencies": {
+    "before": [],
+    "after": []
+  }
+}
+```
+
+**Hook Types**:
+- `section:before-create` — Before section creation
+- `section:after-create` — After section creation
+- `section:before-update` — Before section update
+- `section:after-update` — After section update
+- `section:before-delete` — Before section deletion
+- `section:after-delete` — After section deletion
+- `ingest:before-parse` — Before import parsing
+- `ingest:after-parse` — After import parsing
+
+**Plugin Execution Flow**:
+1. Load manifest and module from `plugins/{name}/`
+2. Sort hooks by declared dependencies
+3. Execute hooks sequentially, pass context through handlers
+4. Failed hook logs error, continues to next hook
 
 ## Port Configuration
 
